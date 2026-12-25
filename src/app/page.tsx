@@ -1,48 +1,22 @@
-"use client";
+import { ClockIcon, CodeIcon, VerifiedIcon } from "crayonic";
+import IconGallery from "./icon-gallery";
+import InstallCommandButton from "./install-command-button";
 
-import { useState } from "react";
-
-const installCommand = "npm i Crayonic";
-
-function CodeMark() {
-  return (
-    <svg viewBox="0 0 72 72" aria-hidden="true">
-      <path d="M25 19 11 35l14 17M47 19l14 16-14 17M42 13 30 58" />
-    </svg>
-  );
-}
-
-function VerifiedMark() {
-  return (
-    <svg viewBox="0 0 72 72" aria-hidden="true">
-      <path d="M36 8c5 0 7 4 11 5 4 1 9-1 12 3s1 8 3 12 6 5 6 10-4 7-5 11 1 9-3 12-8 1-12 3-6 6-11 6-7-4-11-5-9 1-12-3-1-8-3-12-6-6-6-11 4-7 5-11-1-9 3-12 8-1 12-3 6-6 11-6Z" />
-      <path d="m23 37 9 9 18-20" />
-    </svg>
-  );
-}
-
-function SparkMark() {
-  return (
-    <svg viewBox="0 0 72 72" aria-hidden="true">
-      <path d="M36 7c2 18 7 23 26 29-19 4-24 10-26 29-3-19-8-25-27-29C28 30 33 25 36 7Z" />
-      <path d="M57 8c1 7 3 9 10 10-7 2-9 4-10 11-1-7-3-9-10-11 7-1 9-3 10-10Z" />
-    </svg>
-  );
-}
+const exampleCode = [
+  'import { ClockIcon, CodeIcon, VerifiedIcon } from "crayonic";',
+  "",
+  "export function Example() {",
+  "  return (",
+  "    <div>",
+  "      <ClockIcon size={32} />",
+  '      <CodeIcon size={32} className="toolbar-icon" />',
+  '      <VerifiedIcon size={32} aria-label="Verified account" />',
+  "    </div>",
+  "  );",
+  "}",
+].join(String.fromCharCode(10));
 
 export default function Home() {
-  const [copied, setCopied] = useState(false);
-
-  async function copyInstallCommand() {
-    try {
-      await navigator.clipboard.writeText(installCommand);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <main>
       <nav className="topbar" aria-label="Main navigation">
@@ -57,7 +31,7 @@ export default function Home() {
 
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" /> SVG ICON LIBRARY</p>
+          <p className="eyebrow">SVG ICON LIBRARY</p>
           <h1>
             A little less <span className="scribble-word">perfect.</span>
             <br />
@@ -67,20 +41,16 @@ export default function Home() {
             Meet Crayonic: hand-drawn, crayon-style SVG icons made to bring a bit
             of warmth and personality to your interface.
           </p>
-          <button className="install-button" type="button" onClick={copyInstallCommand}>
-            <span className="terminal-prompt" aria-hidden="true">$</span>
-            <code>{installCommand}</code>
-            <span className="copy-label">{copied ? "Copied!" : "Copy"}</span>
-          </button>
+          <InstallCommandButton />
           <p className="install-note">One tiny command. A whole lot of character.</p>
         </div>
 
         <div className="hero-art" aria-label="A preview of playful hand-drawn icons">
           <span className="orbit orbit-one" />
           <span className="orbit orbit-two" />
-          <div className="scribble-card scribble-card-code"><CodeMark /><span>made to make</span></div>
-          <div className="scribble-card scribble-card-check"><VerifiedMark /><span>feel a little more human</span></div>
-          <div className="scribble-card scribble-card-spark"><SparkMark /></div>
+          <div className="scribble-card scribble-card-code"><CodeIcon size={62} aria-label="Code icon" /><span>made to make</span></div>
+          <div className="scribble-card scribble-card-check"><VerifiedIcon size={74} aria-label="Verified icon" /><span>feel a little more human</span></div>
+          <div className="scribble-card scribble-card-spark"><ClockIcon size={48} aria-label="Clock icon" /></div>
           <span className="art-note">drawn with good vibes</span>
           <span className="art-arrow" aria-hidden="true">↙</span>
         </div>
@@ -90,27 +60,23 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">THE LITTLE DETAILS</p>
-            <h2>Icons with a point of view.</h2>
+            <h2>The whole Crayonic collection.</h2>
           </div>
           <p className="section-description">
-            Familiar favorites, sketched by hand. Built as SVG so they stay
-            crisp wherever your ideas take them.
+            Browse all icons, or press Ctrl+K to search. Select one to see
+            its import and a ready-to-copy React example.
           </p>
         </div>
-        <div className="icon-row">
-          <article className="icon-card card-yellow">
-            <div className="icon-art"><CodeMark /></div>
-            <div className="icon-caption"><span>LeetCode</span><span className="icon-index">01</span></div>
-          </article>
-          <article className="icon-card card-pink">
-            <div className="icon-art"><VerifiedMark /></div>
-            <div className="icon-caption"><span>Verified</span><span className="icon-index">02</span></div>
-          </article>
-          <article className="icon-card card-blue">
-            <div className="icon-art"><SparkMark /></div>
-            <div className="icon-caption"><span>A little extra</span><span className="icon-index">03</span></div>
-          </article>
+        <IconGallery />
+      </section>
+
+      <section className="usage-section" aria-labelledby="usage-title">
+        <div>
+          <p className="eyebrow">READY WHEN YOU ARE</p>
+          <h2 id="usage-title">Drop a little doodle in.</h2>
+          <p className="section-description">Import only the icons you need, then use them like any other React component.</p>
         </div>
+        <pre className="code-example"><code>{exampleCode}</code></pre>
       </section>
 
       <footer className="footer">

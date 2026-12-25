@@ -1,12 +1,12 @@
 # Crayonic
 
-Crayonic is an npm package for a hand-drawn, crayon-style SVG icon library. It brings a playful, sketch-like look to icons used in interfaces and other projects.
+Crayonic is an npm package for hand-drawn, crayon-style SVG icons for React. It brings a playful, sketch-like look to interfaces and other projects.
 
-The library includes icons such as LeetCode marks and verified check marks, with more icons to be added over time.
+The library includes code, verified, clock, and other icons.
 
 ## About this site
 
-This Next.js website introduces Crayonic and previews its icon style. The landing page includes a placeholder install command button and a small sample icon collection.
+This Next.js website introduces Crayonic and lists all 37 public icon exports from the npm package. Press Ctrl+K or use the gallery search button to search icons. Select an icon to view and copy its import line or a React usage example. The install command button copies `npm i crayonic react`.
 
 ## Run locally
 
@@ -24,4 +24,4 @@ Open [http://localhost:3000](http://localhost:3000) to view the site.
 - `npm run start` serves the production build.
 - `npm run lint` runs ESLint.
 
-The install command shown on the page, `npm i Crayonic`, is a placeholder until the published package name is confirmed.
+The site imports `ClockIcon`, `CodeIcon`, and `VerifiedIcon` from the published `crayonic` package.
