@@ -6,8 +6,22 @@ The library includes icons such as LeetCode marks and verified check marks, with
 
 ## About this site
 
-This website will present the Crayonic package and its icons. It is intended to show the library as it is, give visitors a way to browse the available icons, and introduce the package's hand-drawn visual style.
+This Next.js website introduces Crayonic and previews its icon style. The landing page includes a placeholder install command button and a small sample icon collection.
 
-## Project status
+## Run locally
 
-This repository is currently for the Crayonic website. The website has not been built yet; this README records the package and site concept before implementation begins.
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) to view the site.
+
+## Scripts
+
+- `npm run dev` starts the development server.
+- `npm run build` creates a production build.
+- `npm run start` serves the production build.
+- `npm run lint` runs ESLint.
+
+The install command shown on the page, `npm i Crayonic`, is a placeholder until the published package name is confirmed.

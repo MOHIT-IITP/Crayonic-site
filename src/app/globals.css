@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap');
+
+:root {
+  --ink: #23231f;
+  --muted: #77756d;
+  --paper: #fbfaf6;
+  --line: #e9e6dc;
+  --orange: #f26c3d;
+  --yellow: #f6d66f;
+  --pink: #f4c6b8;
+  --blue: #c5d9e8;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: radial-gradient(#bcb7aa 0.55px, transparent 0.55px);
+  background-size: 12px 12px;
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, a { font: inherit; }
+a { color: inherit; text-decoration: none; }
+main { width: min(1160px, calc(100% - 64px)); margin: 0 auto; }
+
+.topbar, .footer { display: flex; align-items: center; justify-content: space-between; }
+.topbar { height: 92px; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 800; letter-spacing: -1px; }
+.brand-stamp { display: grid; width: 29px; height: 29px; place-items: center; border: 2px solid var(--ink); border-radius: 42% 56% 45% 54%; font-family: Kalam, cursive; font-size: 23px; line-height: 1; transform: rotate(-9deg); }
+.wordmark-period { color: var(--orange); margin-left: -9px; }
+.nav-link { color: var(--muted); font-size: 13px; font-weight: 600; }
+.nav-link span { color: var(--orange); margin-left: 5px; }
+
+.hero { min-height: 580px; padding: 92px 0 78px; display: grid; grid-template-columns: 1.04fr .96fr; align-items: center; gap: 44px; }
+.hero-copy { position: relative; z-index: 1; }
+.eyebrow { display: flex; gap: 9px; align-items: center; margin: 0 0 22px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1.8px; }
+.eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px #f26c3d20; }
+h1 { margin: 0; font-size: clamp(49px, 6vw, 74px); line-height: .99; letter-spacing: -5.4px; font-weight: 800; }
+.scribble-word { position: relative; white-space: nowrap; }
+.scribble-word::after { content: ''; position: absolute; left: -2px; right: -1px; bottom: -3px; height: 11px; border-bottom: 4px solid var(--orange); border-radius: 50%; transform: rotate(-2deg); }
+.character-word { color: var(--orange); font-family: Kalam, cursive; font-weight: 700; letter-spacing: -3px; }
+.intro { max-width: 430px; margin: 27px 0 25px; color: #65635c; font-size: 15px; line-height: 1.75; }
+.install-button { display: inline-flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px 0 17px; border: 1px solid #d9d5ca; border-radius: 9px; background: #fffefa; color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 #e6e2d7; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.install-button:hover { transform: translateY(-2px); border-color: #aaa69b; box-shadow: 0 5px 0 #e6e2d7; }
+.install-button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e6e2d7; }
+.install-button:focus-visible, a:focus-visible { outline: 3px solid #f26c3d70; outline-offset: 4px; }
+.terminal-prompt { color: var(--orange); font-family: 'DM Mono', monospace; font-size: 15px; }
+.install-button code { min-width: 112px; font-family: 'DM Mono', monospace; font-size: 12px; }
+.copy-label { border-left: 1px solid var(--line); padding-left: 12px; color: var(--muted); font-size: 11px; }
+.install-note { margin: 12px 0 0 2px; color: #96938a; font-size: 11px; }
+
+.hero-art { position: relative; min-height: 420px; }
+.orbit { position: absolute; display: block; border: 1px dashed #d8d4c8; border-radius: 50%; transform: rotate(-17deg); }
+.orbit-one { width: 390px; height: 255px; top: 77px; left: 29px; }
+.orbit-two { width: 320px; height: 350px; top: 32px; left: 58px; transform: rotate(28deg); }
+.scribble-card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border: 1px solid #24231f; box-shadow: 4px 5px 0 #24231f; text-align: center; }
+.scribble-card svg, .icon-art svg { width: 62px; height: 62px; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.4; }
+.scribble-card span { max-width: 100px; font-family: Kalam, cursive; font-size: 14px; line-height: 1; }
+.scribble-card-code { width: 155px; height: 168px; top: 72px; left: 58px; z-index: 2; background: #ffdb76; border-radius: 7px 10px 8px 12px; color: #2d3028; transform: rotate(-8deg); }
+.scribble-card-code svg { transform: rotate(-3deg); }
+.scribble-card-check { width: 168px; height: 178px; top: 157px; right: 26px; z-index: 3; background: #f8c6b4; border-radius: 12px 8px 11px 7px; color: #593f37; transform: rotate(8deg); }
+.scribble-card-check svg { width: 74px; height: 74px; }
+.scribble-card-check span { max-width: 120px; }
+.scribble-card-spark { width: 80px; height: 86px; top: 29px; right: 37px; z-index: 3; background: #c5d9e8; border-radius: 7px 11px 8px 10px; color: #344b5a; transform: rotate(10deg); }
+.scribble-card-spark svg { width: 48px; height: 48px; }
+.art-note { position: absolute; bottom: 39px; left: 78px; color: var(--muted); font-family: Kalam, cursive; font-size: 15px; transform: rotate(-7deg); }
+.art-arrow { position: absolute; bottom: 58px; left: 242px; color: var(--orange); font-family: Kalam, cursive; font-size: 38px; transform: rotate(-15deg); }
+
+.collection { padding: 69px 0 83px; border-top: 1px solid var(--line); }
+.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 36px; margin-bottom: 28px; }
+.section-heading .eyebrow { margin-bottom: 11px; }
+h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
+.section-description { max-width: 340px; margin: 0 0 3px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.icon-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.icon-card { padding: 20px; border: 1px solid #292823; border-radius: 8px; box-shadow: 3px 4px 0 #292823; }
+.card-yellow { background: #ffdc7d; transform: rotate(-1deg); }
+.card-pink { background: #f5c7b7; transform: rotate(.7deg); }
+.card-blue { background: #cbddea; transform: rotate(-.5deg); }
+.icon-art { display: grid; height: 136px; place-items: center; }
+.icon-art svg { width: 72px; height: 72px; }
+.icon-caption { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid #28272250; font-family: Kalam, cursive; font-size: 16px; }
+.icon-index { font-family: 'DM Mono', monospace; font-size: 10px; }
+.footer { min-height: 83px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.footer .wordmark { color: var(--ink); font-size: 16px; }
+.footer .brand-stamp { width: 25px; height: 25px; font-size: 19px; }
+
+@media (max-width: 850px) {
+  .hero { min-height: 0; padding: 70px 0 65px; grid-template-columns: 1fr .9fr; gap: 15px; }
+  .hero-art { transform: scale(.83); transform-origin: center left; margin-right: -60px; }
+  h1 { font-size: clamp(47px, 6vw, 60px); letter-spacing: -3.8px; }
+}
+@media (max-width: 650px) {
+  main { width: min(100% - 38px, 500px); }
+  .topbar { height: 72px; }
+  .hero { display: flex; flex-direction: column; align-items: stretch; padding: 60px 0 37px; gap: 16px; }
+  h1 { font-size: clamp(47px, 12vw, 66px); }
+  .intro { font-size: 14px; }
+  .hero-art { min-height: 350px; width: 100%; max-width: 400px; align-self: center; transform: scale(.84); transform-origin: top center; margin: 0 0 -45px; }
+  .orbit-one { left: 7px; }
+  .orbit-two { left: 36px; }
+  .scribble-card-code { left: 34px; }
+  .scribble-card-check { right: 10px; }
+  .scribble-card-spark { right: 17px; }
+  .art-note { left: 48px; }
+  .art-arrow { left: 212px; }
+  .collection { padding: 51px 0 65px; }
+  .section-heading { display: block; }
+  .section-description { margin-top: 13px; }
+  .icon-row { grid-template-columns: 1fr; gap: 18px; padding: 0 4px; }
+  .icon-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 12px 18px; }
+  .icon-art { height: 105px; }
+  .icon-art svg { width: 60px; height: 60px; }
+  .icon-caption { height: 100%; padding: 0 0 0 15px; border-top: 0; border-left: 1px solid #28272250; }
+  .footer { gap: 10px; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
