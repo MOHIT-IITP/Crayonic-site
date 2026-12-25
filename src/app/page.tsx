@@ -1,58 +1,43 @@
-import { ClockIcon, CodeIcon, VerifiedIcon } from "crayonic";
+import Image from "next/image";
+import CodeExample from "./code-example";
 import IconGallery from "./icon-gallery";
 import InstallCommandButton from "./install-command-button";
-
-const exampleCode = [
-  'import { ClockIcon, CodeIcon, VerifiedIcon } from "crayonic";',
-  "",
-  "export function Example() {",
-  "  return (",
-  "    <div>",
-  "      <ClockIcon size={32} />",
-  '      <CodeIcon size={32} className="toolbar-icon" />',
-  '      <VerifiedIcon size={32} aria-label="Verified account" />',
-  "    </div>",
-  "  );",
-  "}",
-].join(String.fromCharCode(10));
+import StickerField from "./sticker-field";
 
 export default function Home() {
+  const currentYear = new Date().getFullYear();
+
   return (
     <main>
       <nav className="topbar" aria-label="Main navigation">
-        <a className="wordmark" href="#top" aria-label="Crayonic home">
-          <span className="brand-stamp">c</span>
-          crayonic<span className="wordmark-period">.</span>
-        </a>
-        <a className="nav-link" href="#collection">
-          Meet the icons <span aria-hidden="true">↘</span>
-        </a>
+        <div className="brand-cluster">
+          <a className="wordmark" href="#top" aria-label="Crayonic home">
+            <span className="brand-stamp">c</span>
+            crayonic<span className="wordmark-period">.</span>
+          </a>
+        </div>
+        <div className="nav-actions">
+          <a className="nav-link" href="#collection">
+            Meet the icons <span aria-hidden="true">↘</span>
+          </a>
+        </div>
       </nav>
 
       <section className="hero" id="top">
+        <StickerField />
         <div className="hero-copy">
-          <p className="eyebrow">SVG ICON LIBRARY</p>
+          <p className="eyebrow">THE CRAYON ICON LIBRARY</p>
           <h1>
-            A little less <span className="scribble-word">perfect.</span>
+            Hand-drawn crayon
             <br />
-            A lot more <span className="character-word">you.</span>
+            icons for the <span className="character-word">web.</span>
           </h1>
           <p className="intro">
-            Meet Crayonic: hand-drawn, crayon-style SVG icons made to bring a bit
-            of warmth and personality to your interface.
+            A little doodle energy for your interface. Explore the Crayonic
+            collection, then bring your favorite React icons into your project.
           </p>
           <InstallCommandButton />
-          <p className="install-note">One tiny command. A whole lot of character.</p>
-        </div>
-
-        <div className="hero-art" aria-label="A preview of playful hand-drawn icons">
-          <span className="orbit orbit-one" />
-          <span className="orbit orbit-two" />
-          <div className="scribble-card scribble-card-code"><CodeIcon size={62} aria-label="Code icon" /><span>made to make</span></div>
-          <div className="scribble-card scribble-card-check"><VerifiedIcon size={74} aria-label="Verified icon" /><span>feel a little more human</span></div>
-          <div className="scribble-card scribble-card-spark"><ClockIcon size={48} aria-label="Clock icon" /></div>
-          <span className="art-note">drawn with good vibes</span>
-          <span className="art-arrow" aria-hidden="true">↙</span>
+          <p className="install-note">100 hand-drawn icons <span>·</span> React components <span>·</span> SVG</p>
         </div>
       </section>
 
@@ -76,12 +61,23 @@ export default function Home() {
           <h2 id="usage-title">Drop a little doodle in.</h2>
           <p className="section-description">Import only the icons you need, then use them like any other React component.</p>
         </div>
-        <pre className="code-example"><code>{exampleCode}</code></pre>
+        <CodeExample />
       </section>
 
       <footer className="footer">
-        <a className="wordmark" href="#top"><span className="brand-stamp">c</span>crayonic<span className="wordmark-period">.</span></a>
-        <span>Made with a little doodle energy.</span>
+        <div className="footer-brand">
+          <a className="wordmark" href="#top"><span className="brand-stamp">c</span>crayonic<span className="wordmark-period">.</span></a>
+          <span className="copyright-notice">Copyright © {currentYear} Crayonic. All rights reserved.</span>
+        </div>
+        <a className="creator-pill" href="https://github.com/MOHIT-IITP" target="_blank" rel="noreferrer" aria-label="Mohiitp on GitHub, opens in a new tab" title="Visit Mohiitp on GitHub">
+          <span className="creator-by">by</span>
+          <svg className="creator-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m4 19 2-6L15 4l5 5-9 9-7 1Z" fill="#79bce8" stroke="#314a5c" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="m13.5 5.5 5 5M6 13l5 5" fill="none" stroke="#f8fafb" strokeWidth="1.3" strokeLinecap="round" />
+          </svg>
+          <strong>Mohiitp</strong>
+          <Image className="creator-avatar" src="/mohiitp-profile.webp" alt="" width={26} height={26} />
+        </a>
       </footer>
     </main>
   );

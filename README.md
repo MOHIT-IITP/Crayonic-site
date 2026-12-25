@@ -6,7 +6,7 @@ The library includes code, verified, clock, and other icons.
 
 ## About this site
 
-This Next.js website introduces Crayonic and lists all 37 public icon exports from the npm package. Press Ctrl+K or use the gallery search button to search icons. Select an icon to view and copy its import line or a React usage example. The install command button copies `npm i crayonic react`.
+This Next.js website introduces Crayonic and lists all public icon exports from the npm package. The gallery discovers icon components directly from the installed package, so new exports appear automatically. Press Ctrl+K or use the gallery search button to search icons. Select an icon to view and copy its import line or a React usage example. The install command button copies `npm i crayonic react`.
 
 ## Run locally
 

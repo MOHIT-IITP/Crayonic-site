@@ -1,93 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import {
-  ChartIcon,
-  CheckIcon,
-  ClockIcon,
-  CodeChefIcon,
-  CodeIcon,
-  CodewarsIcon,
-  ComputerMouseIcon,
-  CopyrightIcon,
-  CornerBracketIcon,
-  CrossIcon,
-  DiscordIcon,
-  EmailIcon,
-  FemaleIcon,
-  GlobeIcon,
-  GridIcon,
-  GitHubIcon,
-  GitHubTreeIcon,
-  GraduationCapIcon,
-  GraduationIcon,
-  LinkedInIcon,
-  LocationPinIcon,
-  MaleIcon,
-  MechanicalKeyboardIcon,
-  MonitorIcon,
-  MoonIcon,
-  PaperclipIcon,
-  PaperPlaneIcon,
-  PencilIcon,
-  RandomArrowIcon,
-  RightArrowIcon,
-  SettingIcon,
-  StarIcon,
-  SunIcon,
-  TwitterIcon,
-  VerifiedIcon,
-  WavingHandIcon,
-  BlueHeartIcon,
-  type IconProps,
-} from "crayonic";
+import * as CrayonicIcons from "crayonic";
+import type { IconProps } from "crayonic";
+import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
 
 type IconEntry = { name: string; Icon: ComponentType<IconProps> };
-type CopyTarget = "import" | "example";
 
-const iconCatalog: IconEntry[] = [
-  { name: "VerifiedIcon", Icon: VerifiedIcon },
-  { name: "StarIcon", Icon: StarIcon },
-  { name: "MoonIcon", Icon: MoonIcon },
-  { name: "SettingIcon", Icon: SettingIcon },
-  { name: "TwitterIcon", Icon: TwitterIcon },
-  { name: "LinkedInIcon", Icon: LinkedInIcon },
-  { name: "GitHubIcon", Icon: GitHubIcon },
-  { name: "ClockIcon", Icon: ClockIcon },
-  { name: "CodeIcon", Icon: CodeIcon },
-  { name: "GitHubTreeIcon", Icon: GitHubTreeIcon },
-  { name: "FemaleIcon", Icon: FemaleIcon },
-  { name: "MaleIcon", Icon: MaleIcon },
-  { name: "GraduationIcon", Icon: GraduationIcon },
-  { name: "CodewarsIcon", Icon: CodewarsIcon },
-  { name: "EmailIcon", Icon: EmailIcon },
-  { name: "ChartIcon", Icon: ChartIcon },
-  { name: "DiscordIcon", Icon: DiscordIcon },
-  { name: "CodeChefIcon", Icon: CodeChefIcon },
-  { name: "WavingHandIcon", Icon: WavingHandIcon },
-  { name: "SunIcon", Icon: SunIcon },
-  { name: "CopyrightIcon", Icon: CopyrightIcon },
-  { name: "CrossIcon", Icon: CrossIcon },
-  { name: "PaperclipIcon", Icon: PaperclipIcon },
-  { name: "PencilIcon", Icon: PencilIcon },
-  { name: "RightArrowIcon", Icon: RightArrowIcon },
-  { name: "GraduationCapIcon", Icon: GraduationCapIcon },
-  { name: "CheckIcon", Icon: CheckIcon },
-  { name: "CornerBracketIcon", Icon: CornerBracketIcon },
-  { name: "ComputerMouseIcon", Icon: ComputerMouseIcon },
-  { name: "LocationPinIcon", Icon: LocationPinIcon },
-  { name: "GlobeIcon", Icon: GlobeIcon },
-  { name: "MonitorIcon", Icon: MonitorIcon },
-  { name: "GridIcon", Icon: GridIcon },
-  { name: "MechanicalKeyboardIcon", Icon: MechanicalKeyboardIcon },
-  { name: "PaperPlaneIcon", Icon: PaperPlaneIcon },
-  { name: "RandomArrowIcon", Icon: RandomArrowIcon },
-  { name: "BlueHeartIcon", Icon: BlueHeartIcon },
-];
+const iconCatalog: IconEntry[] = Object.entries(CrayonicIcons)
+  .filter(([name, icon]) => name.endsWith("Icon") && typeof icon === "function")
+  .map(([name, Icon]) => ({ name, Icon: Icon as ComponentType<IconProps> }));
 
 export default function IconGallery() {
   const [selected, setSelected] = useState<IconEntry | null>(null);
-  const [copied, setCopied] = useState<CopyTarget | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [previewSize, setPreviewSize] = useState(48);
+  const [previewRotation, setPreviewRotation] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -110,31 +38,52 @@ export default function IconGallery() {
       }
     }
 
+    function handleOpenIconDetails(event: Event) {
+      const iconName = (event as CustomEvent<string>).detail;
+      const icon = iconCatalog.find((entry) => entry.name === iconName);
+      if (!icon) return;
+
+      setSelected(icon);
+      setPaletteOpen(false);
+      setQuery("");
+      setCopied(false);
+      setPreviewSize(48);
+      setPreviewRotation(0);
+    }
+
     window.addEventListener("keydown", handleGlobalKeys);
-    return () => window.removeEventListener("keydown", handleGlobalKeys);
+    window.addEventListener(OPEN_ICON_DETAILS_EVENT, handleOpenIconDetails);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeys);
+      window.removeEventListener(OPEN_ICON_DETAILS_EVENT, handleOpenIconDetails);
+    };
   }, []);
 
   useEffect(() => {
     if (selected) closeButtonRef.current?.focus();
   }, [selected]);
 
-  async function copyText(target: CopyTarget, text: string) {
+  async function copyText(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(target);
-      window.setTimeout(() => setCopied(null), 1800);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setCopied(null);
+      setCopied(false);
     }
   }
 
-  const importCode = selected
-    ? `import { ${selected.name} } from "crayonic";`
+  const SelectedIcon = selected?.Icon;
+  const rotationProp = previewRotation !== 0
+    ? ` style={{ transform: "rotate(${previewRotation}deg)" }}`
     : "";
   const usageCode = selected
-    ? `${importCode}\n\nexport function Example() {\n  return (\n    <${selected.name} size={32} aria-label="${selected.name.replace("Icon", "")}" />\n  );\n}`
+    ? [
+        `import { ${selected.name} } from "crayonic";`,
+        "",
+        `<${selected.name} size={${previewSize}} aria-label="${selected.name.replace("Icon", "")}"${rotationProp} />`,
+      ].join("\n")
     : "";
-  const SelectedIcon = selected?.Icon;
   const matchingIcons = iconCatalog.filter(({ name }) =>
     name.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -143,7 +92,9 @@ export default function IconGallery() {
     setSelected(icon);
     setPaletteOpen(false);
     setQuery("");
-    setCopied(null);
+    setCopied(false);
+    setPreviewSize(48);
+    setPreviewRotation(0);
   }
 
   function focusResult(index: number) {
@@ -265,34 +216,69 @@ export default function IconGallery() {
       {selected && SelectedIcon && (
         <div className="icon-modal-backdrop" onClick={() => setSelected(null)}>
           <section
-            className="icon-modal"
+            className="icon-modal inspector-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="icon-modal-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <button ref={closeButtonRef} className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close icon details">×</button>
-            <div className="modal-icon-preview">
-              <SelectedIcon size={76} aria-label={selected.name.replace("Icon", "")} />
-            </div>
-            <p className="eyebrow">CRAYONIC ICON</p>
-            <h3 id="icon-modal-title">{selected.name}</h3>
+            <header className="inspector-header">
+              <div>
+                <p className="eyebrow">CRAYONIC ICON</p>
+                <h3 id="icon-modal-title">{selected.name}</h3>
+              </div>
+              <button ref={closeButtonRef} className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close icon details">×</button>
+            </header>
 
-            <div className="modal-code-heading">
-              <span>Import</span>
-              <button type="button" className="copy-code-button" onClick={() => copyText("import", importCode)}>
-                {copied === "import" ? "Copied!" : "Copy import"}
-              </button>
+            <div className="preview-canvas" aria-label={`${selected.name.replace("Icon", "")} preview`}>
+              <SelectedIcon
+                size={previewSize}
+                aria-label={selected.name.replace("Icon", "")}
+                style={{ transform: `rotate(${previewRotation}deg)` }}
+              />
             </div>
-            <pre className="modal-code"><code>{importCode}</code></pre>
 
-            <div className="modal-code-heading">
-              <span>React example</span>
-              <button type="button" className="copy-code-button" onClick={() => copyText("example", usageCode)}>
-                {copied === "example" ? "Copied!" : "Copy example"}
-              </button>
+            <div className="preview-controls">
+              <div className="preview-control-row">
+                <label htmlFor="preview-size">Size</label>
+                <input id="preview-size" type="range" min="24" max="96" step="4" value={previewSize} onChange={(event) => setPreviewSize(Number(event.target.value))} />
+                <output htmlFor="preview-size">{previewSize}px</output>
+              </div>
+              <div className="preview-control-row">
+                <label htmlFor="preview-rotation">Rotate</label>
+                <input id="preview-rotation" type="range" min="-180" max="180" step="1" value={previewRotation} onChange={(event) => setPreviewRotation(Number(event.target.value))} />
+                <output htmlFor="preview-rotation">{previewRotation}°</output>
+              </div>
             </div>
-            <pre className="modal-code modal-code-example"><code>{usageCode}</code></pre>
+
+            <div className="inspector-usage-heading"><h4>Usage</h4></div>
+            <div className="inspector-code-panel">
+              <div className="inspector-code-toolbar">
+                <span className="code-tab" aria-current="page">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1.8" fill="#61dafb" />
+                    <ellipse cx="12" cy="12" rx="10" ry="3.8" />
+                    <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(60 12 12)" />
+                    <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(120 12 12)" />
+                  </svg>
+                  React
+                </span>
+                <button className="code-copy-button" type="button" onClick={() => copyText(usageCode)} aria-label={copied ? "Code copied" : "Copy React example"} title={copied ? "Copied!" : "Copy code"}>
+                  {copied ? (
+                    <span className="code-copied">Copied!</span>
+                  ) : (
+                    <>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="8" y="8" width="12" height="13" rx="2" />
+                        <path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2" />
+                      </svg>
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre className="inspector-code"><code>{usageCode}</code></pre>
+            </div>
           </section>
         </div>
       )}
