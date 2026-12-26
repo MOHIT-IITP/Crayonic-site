@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as CrayonicIcons from "crayonic";
+import { RedHeartIcon } from "crayonic";
 import Image from "next/image";
 import CodeExample from "./code-example";
 import IconGallery from "./icon-gallery";
@@ -86,12 +87,10 @@ export default function Home() {
           <a className="wordmark" href="#top"><span className="brand-stamp">c</span>crayonic<span className="wordmark-period">.</span></a>
           <span className="copyright-notice">Copyright © {currentYear} Crayonic. All rights reserved.</span>
         </div>
-        <a className="creator-pill" href="https://github.com/MOHIT-IITP" target="_blank" rel="noreferrer" aria-label="Mohiitp on GitHub, opens in a new tab" title="Visit Mohiitp on GitHub">
+        <a className="creator-pill" href="https://github.com/MOHIT-IITP" target="_blank" rel="noreferrer" aria-label="Made with love by Mohiitp on GitHub, opens in a new tab" title="Visit Mohiitp on GitHub">
+          <span className="creator-by">made with</span>
+          <RedHeartIcon className="creator-mark" size={19} aria-hidden="true" />
           <span className="creator-by">by</span>
-          <svg className="creator-mark" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m4 19 2-6L15 4l5 5-9 9-7 1Z" fill="#79bce8" stroke="#314a5c" strokeWidth="1.4" strokeLinejoin="round" />
-            <path d="m13.5 5.5 5 5M6 13l5 5" fill="none" stroke="#f8fafb" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
           <strong>Mohiitp</strong>
           <Image className="creator-avatar" src="/mohiitp-profile.webp" alt="" width={26} height={26} />
         </a>
