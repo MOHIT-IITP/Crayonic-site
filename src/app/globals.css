@@ -28,7 +28,8 @@ main { width: min(1160px, calc(100% - 64px)); margin: 0 auto; }
 
 .topbar, .footer { display: flex; align-items: center; justify-content: space-between; }
 .topbar { height: 92px; border-bottom: 1px solid var(--line); }
-.brand-cluster { display: inline-flex; align-items: center; }
+.brand-cluster { display: inline-flex; align-items: center; gap: 10px; }
+.version-badge { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: #fffefa; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.2; }
 .nav-actions { display: flex; align-items: center; }
 .wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 800; letter-spacing: -1px; }
 .brand-stamp { display: grid; width: 29px; height: 29px; place-items: center; border: 2px solid var(--ink); border-radius: 42% 56% 45% 54%; font-family: Kalam, cursive; font-size: 23px; line-height: 1; transform: rotate(-9deg); }
@@ -111,7 +112,7 @@ h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
 .inspector-header h3 { margin: 0; font-size: 22px; letter-spacing: -.7px; }
 .inspector-modal .modal-close { position: static; flex: 0 0 34px; }
 .preview-canvas { display: grid; height: 170px; margin-bottom: 10px; place-items: center; overflow: hidden; border: 1px solid #e4e1d9; border-radius: 15px; background-color: #fff; background-image: radial-gradient(#d8d5cd 0.75px, transparent 0.75px); background-position: 6px 6px; background-size: 22px 22px; }
-.preview-canvas svg { max-width: 80%; max-height: 80%; transition: width .15s ease, height .15s ease, transform .15s ease; }
+.preview-canvas svg { max-width: 80%; max-height: 80%; transition: width .15s ease, height .15s ease; }
 .preview-controls { display: grid; gap: 2px; margin: 0 2px 10px; }
 .preview-control-row { display: grid; min-height: 33px; grid-template-columns: 57px minmax(0, 1fr) 62px; align-items: center; gap: 13px; }
 .preview-control-row label, .control-label { color: #65635c; font-size: 12px; }

@@ -1,8 +1,22 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import * as CrayonicIcons from "crayonic";
 import Image from "next/image";
 import CodeExample from "./code-example";
 import IconGallery from "./icon-gallery";
 import InstallCommandButton from "./install-command-button";
 import StickerField from "./sticker-field";
+
+const crayonicPackage = JSON.parse(
+  readFileSync(
+    path.join(process.cwd(), "node_modules/crayonic/package.json"),
+    "utf8",
+  ),
+) as { version: string };
+
+const iconCount = Object.entries(CrayonicIcons).filter(
+  ([name, icon]) => name.endsWith("Icon") && typeof icon === "function",
+).length;
 
 export default function Home() {
   const currentYear = new Date().getFullYear();
@@ -15,6 +29,9 @@ export default function Home() {
             <span className="brand-stamp">c</span>
             crayonic<span className="wordmark-period">.</span>
           </a>
+          <span className="version-badge" aria-label={`Crayonic version ${crayonicPackage.version}`}>
+            v{crayonicPackage.version}
+          </span>
         </div>
         <div className="nav-actions">
           <a className="nav-link" href="#collection">
@@ -37,7 +54,7 @@ export default function Home() {
             collection, then bring your favorite React icons into your project.
           </p>
           <InstallCommandButton />
-          <p className="install-note">100 hand-drawn icons <span>·</span> React components <span>·</span> SVG</p>
+          <p className="install-note">{iconCount} hand-drawn icons <span>·</span> React components <span>·</span> SVG</p>
         </div>
       </section>
 

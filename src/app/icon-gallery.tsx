@@ -13,13 +13,9 @@ const iconCatalog: IconEntry[] = Object.entries(CrayonicIcons)
 
 export default function IconGallery() {
   const [selected, setSelected] = useState<IconEntry | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [previewSize, setPreviewSize] = useState(48);
-  const [previewRotation, setPreviewRotation] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -46,9 +42,6 @@ export default function IconGallery() {
       setSelected(icon);
       setPaletteOpen(false);
       setQuery("");
-      setCopied(false);
-      setPreviewSize(48);
-      setPreviewRotation(0);
     }
 
     window.addEventListener("keydown", handleGlobalKeys);
@@ -59,31 +52,6 @@ export default function IconGallery() {
     };
   }, []);
 
-  useEffect(() => {
-    if (selected) closeButtonRef.current?.focus();
-  }, [selected]);
-
-  async function copyText(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  const SelectedIcon = selected?.Icon;
-  const rotationProp = previewRotation !== 0
-    ? ` style={{ transform: "rotate(${previewRotation}deg)" }}`
-    : "";
-  const usageCode = selected
-    ? [
-        `import { ${selected.name} } from "crayonic";`,
-        "",
-        `<${selected.name} size={${previewSize}} aria-label="${selected.name.replace("Icon", "")}"${rotationProp} />`,
-      ].join("\n")
-    : "";
   const matchingIcons = iconCatalog.filter(({ name }) =>
     name.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -92,9 +60,6 @@ export default function IconGallery() {
     setSelected(icon);
     setPaletteOpen(false);
     setQuery("");
-    setCopied(false);
-    setPreviewSize(48);
-    setPreviewRotation(0);
   }
 
   function focusResult(index: number) {
@@ -213,75 +178,120 @@ export default function IconGallery() {
         </div>
       )}
 
-      {selected && SelectedIcon && (
-        <div className="icon-modal-backdrop" onClick={() => setSelected(null)}>
-          <section
-            className="icon-modal inspector-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="icon-modal-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className="inspector-header">
-              <div>
-                <p className="eyebrow">CRAYONIC ICON</p>
-                <h3 id="icon-modal-title">{selected.name}</h3>
-              </div>
-              <button ref={closeButtonRef} className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close icon details">×</button>
-            </header>
-
-            <div className="preview-canvas" aria-label={`${selected.name.replace("Icon", "")} preview`}>
-              <SelectedIcon
-                size={previewSize}
-                aria-label={selected.name.replace("Icon", "")}
-                style={{ transform: `rotate(${previewRotation}deg)` }}
-              />
-            </div>
-
-            <div className="preview-controls">
-              <div className="preview-control-row">
-                <label htmlFor="preview-size">Size</label>
-                <input id="preview-size" type="range" min="24" max="96" step="4" value={previewSize} onChange={(event) => setPreviewSize(Number(event.target.value))} />
-                <output htmlFor="preview-size">{previewSize}px</output>
-              </div>
-              <div className="preview-control-row">
-                <label htmlFor="preview-rotation">Rotate</label>
-                <input id="preview-rotation" type="range" min="-180" max="180" step="1" value={previewRotation} onChange={(event) => setPreviewRotation(Number(event.target.value))} />
-                <output htmlFor="preview-rotation">{previewRotation}°</output>
-              </div>
-            </div>
-
-            <div className="inspector-usage-heading"><h4>Usage</h4></div>
-            <div className="inspector-code-panel">
-              <div className="inspector-code-toolbar">
-                <span className="code-tab" aria-current="page">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="1.8" fill="#61dafb" />
-                    <ellipse cx="12" cy="12" rx="10" ry="3.8" />
-                    <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(60 12 12)" />
-                    <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(120 12 12)" />
-                  </svg>
-                  React
-                </span>
-                <button className="code-copy-button" type="button" onClick={() => copyText(usageCode)} aria-label={copied ? "Code copied" : "Copy React example"} title={copied ? "Copied!" : "Copy code"}>
-                  {copied ? (
-                    <span className="code-copied">Copied!</span>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="8" y="8" width="12" height="13" rx="2" />
-                        <path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2" />
-                      </svg>
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="inspector-code"><code>{usageCode}</code></pre>
-            </div>
-          </section>
-        </div>
+      {selected && (
+        <IconInspectorModal
+          key={selected.name}
+          icon={selected}
+          onClose={() => setSelected(null)}
+        />
       )}
     </>
+  );
+}
+
+function IconInspectorModal({
+  icon,
+  onClose,
+}: {
+  icon: IconEntry;
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [previewSize, setPreviewSize] = useState(48);
+  const [previewRotation, setPreviewRotation] = useState(0);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+  }, []);
+
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const SelectedIcon = icon.Icon;
+  const rotationProp = previewRotation !== 0
+    ? ` style={{ transform: "rotate(${previewRotation}deg)" }}`
+    : "";
+  const usageCode = [
+    `import { ${icon.name} } from "crayonic";`,
+    "",
+    `<${icon.name} size={${previewSize}} aria-label="${icon.name.replace("Icon", "")}"${rotationProp} />`,
+  ].join("\n");
+
+  return (
+    <div className="icon-modal-backdrop" onClick={onClose}>
+      <section
+        className="icon-modal inspector-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="icon-modal-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="inspector-header">
+          <div>
+            <p className="eyebrow">CRAYONIC ICON</p>
+            <h3 id="icon-modal-title">{icon.name}</h3>
+          </div>
+          <button ref={closeButtonRef} className="modal-close" type="button" onClick={onClose} aria-label="Close icon details">×</button>
+        </header>
+
+        <div className="preview-canvas" aria-label={`${icon.name.replace("Icon", "")} preview`}>
+          <SelectedIcon
+            size={previewSize}
+            aria-label={icon.name.replace("Icon", "")}
+            style={{ transform: `rotate(${previewRotation}deg)` }}
+          />
+        </div>
+
+        <div className="preview-controls">
+          <div className="preview-control-row">
+            <label htmlFor="preview-size">Size</label>
+            <input id="preview-size" type="range" min="24" max="96" step="4" value={previewSize} onChange={(event) => setPreviewSize(Number(event.target.value))} />
+            <output htmlFor="preview-size">{previewSize}px</output>
+          </div>
+          <div className="preview-control-row">
+            <label htmlFor="preview-rotation">Rotate</label>
+            <input id="preview-rotation" type="range" min="-180" max="180" step="1" value={previewRotation} onChange={(event) => setPreviewRotation(Number(event.target.value))} />
+            <output htmlFor="preview-rotation">{previewRotation}°</output>
+          </div>
+        </div>
+
+        <div className="inspector-usage-heading"><h4>Usage</h4></div>
+        <div className="inspector-code-panel">
+          <div className="inspector-code-toolbar">
+            <span className="code-tab" aria-current="page">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="1.8" fill="#61dafb" />
+                <ellipse cx="12" cy="12" rx="10" ry="3.8" />
+                <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(60 12 12)" />
+                <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(120 12 12)" />
+              </svg>
+              React
+            </span>
+            <button className="code-copy-button" type="button" onClick={() => copyText(usageCode)} aria-label={copied ? "Code copied" : "Copy React example"} title={copied ? "Copied!" : "Copy code"}>
+              {copied ? (
+                <span className="code-copied">Copied!</span>
+              ) : (
+                <>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="13" rx="2" />
+                    <path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2" />
+                  </svg>
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+          <pre className="inspector-code"><code>{usageCode}</code></pre>
+        </div>
+      </section>
+    </div>
   );
 }
