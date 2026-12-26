@@ -11,13 +11,57 @@ const iconCatalog: IconEntry[] = Object.entries(CrayonicIcons)
   .filter(([name, icon]) => name.endsWith("Icon") && typeof icon === "function")
   .map(([name, Icon]) => ({ name, Icon: Icon as ComponentType<IconProps> }));
 
+const ICONS_PER_PAGE = 28;
+
+function getPageNumbers(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const pages: Array<number | "ellipsis"> = [1];
+
+  if (currentPage > 3) {
+    pages.push("ellipsis");
+  }
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let page = start; page <= end; page += 1) {
+    pages.push(page);
+  }
+
+  if (currentPage < totalPages - 2) {
+    pages.push("ellipsis");
+  }
+
+  pages.push(totalPages);
+  return pages;
+}
+
 export default function IconGallery() {
   const [selected, setSelected] = useState<IconEntry | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const galleryTopRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const totalPages = Math.max(1, Math.ceil(iconCatalog.length / ICONS_PER_PAGE));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIndex = (safeCurrentPage - 1) * ICONS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ICONS_PER_PAGE, iconCatalog.length);
+  const visibleIcons = iconCatalog.slice(startIndex, endIndex);
+  const pageNumbers = getPageNumbers(safeCurrentPage, totalPages);
+
+  function goToPage(page: number) {
+    const nextPage = Math.min(Math.max(1, page), totalPages);
+    if (nextPage === safeCurrentPage) return;
+    setCurrentPage(nextPage);
+    galleryTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   useEffect(() => {
     function handleGlobalKeys(event: KeyboardEvent) {
@@ -71,7 +115,10 @@ export default function IconGallery() {
 
   return (
     <>
-      <div className="gallery-tools">
+      <div className="gallery-tools" ref={galleryTopRef}>
+        <p className="gallery-range" aria-live="polite">
+          Showing <strong>{startIndex + 1}–{endIndex}</strong> of <strong>{iconCatalog.length}</strong> icons
+        </p>
         <button className="gallery-search-trigger" type="button" onClick={() => {
           setQuery("");
           setActiveIndex(0);
@@ -83,20 +130,75 @@ export default function IconGallery() {
         </button>
       </div>
       <div className="icon-row">
-        {iconCatalog.map(({ name, Icon }, index) => (
-          <button
-            className={`icon-card card-${index % 3}`}
-            key={name}
-            type="button"
-            aria-haspopup="dialog"
-            aria-label={`View ${name} details`}
-            onClick={() => chooseIcon({ name, Icon })}
-          >
-            <span className="icon-art"><Icon size={56} aria-label={name.replace("Icon", "")} /></span>
-            <span className="icon-caption"><span>{name}</span><span className="icon-index">{String(index + 1).padStart(2, "0")}</span></span>
-          </button>
-        ))}
+        {visibleIcons.map(({ name, Icon }, index) => {
+          const iconNumber = startIndex + index + 1;
+          return (
+            <button
+              className={`icon-card card-${index % 3}`}
+              key={name}
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`View ${name} details`}
+              onClick={() => chooseIcon({ name, Icon })}
+            >
+              <span className="icon-art"><Icon size={56} aria-label={name.replace("Icon", "")} /></span>
+              <span className="icon-caption"><span>{name}</span><span className="icon-index">{String(iconNumber).padStart(2, "0")}</span></span>
+            </button>
+          );
+        })}
       </div>
+
+      {totalPages > 1 && (
+        <nav className="pagination" aria-label="Icon collection pagination">
+          <p className="pagination-summary">
+            Page <strong>{safeCurrentPage}</strong> of <strong>{totalPages}</strong>
+          </p>
+          <div className="pagination-controls">
+            <button
+              className="pagination-button pagination-nav"
+              type="button"
+              onClick={() => goToPage(safeCurrentPage - 1)}
+              disabled={safeCurrentPage === 1}
+              aria-label="Previous page"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Prev</span>
+            </button>
+
+            <div className="pagination-pages">
+              {pageNumbers.map((page, index) =>
+                page === "ellipsis" ? (
+                  <span className="pagination-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={page}
+                    type="button"
+                    className={`pagination-button pagination-page${page === safeCurrentPage ? " is-active" : ""}`}
+                    aria-current={page === safeCurrentPage ? "page" : undefined}
+                    aria-label={`Page ${page}`}
+                    onClick={() => goToPage(page)}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              className="pagination-button pagination-nav"
+              type="button"
+              onClick={() => goToPage(safeCurrentPage + 1)}
+              disabled={safeCurrentPage === totalPages}
+              aria-label="Next page"
+            >
+              <span>Next</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </nav>
+      )}
 
       {paletteOpen && (
         <div className="command-backdrop" onClick={() => setPaletteOpen(false)}>
