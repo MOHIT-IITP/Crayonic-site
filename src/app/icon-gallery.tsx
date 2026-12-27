@@ -76,8 +76,14 @@ function TintFilterDef({ id, color }: { id: string; color: string | null }) {
     <svg className="svg-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
         <filter id={id} colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 1 0"
+            result="inkMask"
+          />
           <feFlood floodColor={color} result="flood" />
-          <feComposite in="flood" in2="SourceAlpha" operator="in" />
+          <feComposite in="flood" in2="inkMask" operator="in" />
         </filter>
       </defs>
     </svg>

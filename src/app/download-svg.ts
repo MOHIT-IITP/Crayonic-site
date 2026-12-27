@@ -65,8 +65,9 @@ export async function downloadIconSvg({
     ? [
         `  <defs>`,
         `    <filter id="${filterId}" color-interpolation-filters="sRGB">`,
+        `      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 1 0" result="inkMask" />`,
         `      <feFlood flood-color="${escapeXml(trimmedColor!)}" result="flood" />`,
-        `      <feComposite in="flood" in2="SourceAlpha" operator="in" />`,
+        `      <feComposite in="flood" in2="inkMask" operator="in" />`,
         `    </filter>`,
         `  </defs>`,
       ].join("\n")
