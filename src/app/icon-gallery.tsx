@@ -3,15 +3,60 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import * as CrayonicIcons from "crayonic";
 import type { IconProps } from "crayonic";
+import { downloadIconSvg } from "./download-svg";
 import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
 
-type IconEntry = { name: string; Icon: ComponentType<IconProps> };
+type IconVariant = "original" | "outline";
+type IconEntry = {
+  name: string;
+  Icon: ComponentType<IconProps>;
+  isOutline: boolean;
+};
 
 const iconCatalog: IconEntry[] = Object.entries(CrayonicIcons)
   .filter(([name, icon]) => name.endsWith("Icon") && typeof icon === "function")
-  .map(([name, Icon]) => ({ name, Icon: Icon as ComponentType<IconProps> }));
+  .map(([name, Icon]) => ({
+    name,
+    Icon: Icon as ComponentType<IconProps>,
+    isOutline: name.endsWith("OutlineIcon"),
+  }));
+
+const originalIcons = iconCatalog.filter((entry) => !entry.isOutline);
+const outlineIcons = iconCatalog.filter((entry) => entry.isOutline);
+const iconByName = new Map(iconCatalog.map((entry) => [entry.name, entry]));
+
+const GALLERY_FILTER_ID = "crayonic-gallery-outline-tint";
+const MODAL_FILTER_ID = "crayonic-modal-outline-tint";
+
+const COLOR_PRESETS: Array<{ label: string; value: string }> = [
+  { label: "Ink", value: "#23231f" },
+  { label: "Orange", value: "#f26c3d" },
+  { label: "Blue", value: "#2563eb" },
+  { label: "Green", value: "#16a34a" },
+  { label: "Rose", value: "#e11d48" },
+  { label: "Purple", value: "#7c3aed" },
+  { label: "Amber", value: "#d97706" },
+];
 
 const ICONS_PER_PAGE = 28;
+
+function getIconPair(entry: IconEntry): {
+  original: IconEntry | null;
+  outline: IconEntry | null;
+} {
+  if (entry.isOutline) {
+    const originalName = entry.name.replace(/OutlineIcon$/, "Icon");
+    return {
+      original: iconByName.get(originalName) ?? null,
+      outline: entry,
+    };
+  }
+  const outlineName = entry.name.replace(/Icon$/, "OutlineIcon");
+  return {
+    original: entry,
+    outline: iconByName.get(outlineName) ?? null,
+  };
+}
 
 function getPageNumbers(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
   if (totalPages <= 7) {
@@ -39,21 +84,106 @@ function getPageNumbers(currentPage: number, totalPages: number): Array<number |
   return pages;
 }
 
+function TintFilterDef({ id, color }: { id: string; color: string | null }) {
+  if (!color) return null;
+  return (
+    <svg className="svg-filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id={id} colorInterpolationFilters="sRGB">
+          <feFlood floodColor={color} result="flood" />
+          <feComposite in="flood" in2="SourceAlpha" operator="in" />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
+function ColorPickerControls({
+  selectedColor,
+  onChange,
+  idPrefix,
+}: {
+  selectedColor: string | null;
+  onChange: (color: string | null) => void;
+  idPrefix: string;
+}) {
+  const customInputValue = selectedColor ?? "#23231f";
+
+  return (
+    <div className="color-swatches" role="group" aria-label="Outline color">
+      <button
+        type="button"
+        className={`color-swatch color-swatch-default${selectedColor === null ? " is-active" : ""}`}
+        aria-pressed={selectedColor === null}
+        title="Default color"
+        aria-label="Default outline color"
+        onClick={() => onChange(null)}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+      {COLOR_PRESETS.map((preset) => {
+        const isActive = selectedColor?.toLowerCase() === preset.value.toLowerCase();
+        return (
+          <button
+            key={preset.value}
+            type="button"
+            className={`color-swatch${isActive ? " is-active" : ""}`}
+            style={{ backgroundColor: preset.value }}
+            aria-pressed={isActive}
+            aria-label={`${preset.label} (${preset.value})`}
+            title={`${preset.label} (${preset.value})`}
+            onClick={() => onChange(preset.value)}
+          />
+        );
+      })}
+      <label
+        className="color-swatch-custom"
+        htmlFor={`${idPrefix}-custom-color`}
+        title="Choose custom color"
+      >
+        <input
+          id={`${idPrefix}-custom-color`}
+          type="color"
+          value={customInputValue}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label="Custom outline color"
+        />
+        <span
+          className="color-swatch-custom-ring"
+          style={{
+            background:
+              selectedColor &&
+              !COLOR_PRESETS.some(
+                (preset) => preset.value.toLowerCase() === selectedColor.toLowerCase(),
+              )
+                ? selectedColor
+                : "conic-gradient(#f26c3d, #f6d66f, #16a34a, #2563eb, #7c3aed, #e11d48, #f26c3d)",
+          }}
+          aria-hidden="true"
+        />
+      </label>
+    </div>
+  );
+}
+
 export default function IconGallery() {
   const [selected, setSelected] = useState<IconEntry | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
+  const [variant, setVariant] = useState<IconVariant>("original");
+  const [outlineColor, setOutlineColor] = useState<string | null>(null);
   const galleryTopRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const totalPages = Math.max(1, Math.ceil(iconCatalog.length / ICONS_PER_PAGE));
+  const activeCatalog = variant === "outline" ? outlineIcons : originalIcons;
+  const totalPages = Math.max(1, Math.ceil(activeCatalog.length / ICONS_PER_PAGE));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const startIndex = (safeCurrentPage - 1) * ICONS_PER_PAGE;
-  const endIndex = Math.min(startIndex + ICONS_PER_PAGE, iconCatalog.length);
-  const visibleIcons = iconCatalog.slice(startIndex, endIndex);
+  const endIndex = Math.min(startIndex + ICONS_PER_PAGE, activeCatalog.length);
+  const visibleIcons = activeCatalog.slice(startIndex, endIndex);
   const pageNumbers = getPageNumbers(safeCurrentPage, totalPages);
 
   function goToPage(page: number) {
@@ -61,6 +191,12 @@ export default function IconGallery() {
     if (nextPage === safeCurrentPage) return;
     setCurrentPage(nextPage);
     galleryTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function switchVariant(nextVariant: IconVariant) {
+    if (nextVariant === variant) return;
+    setVariant(nextVariant);
+    setCurrentPage(1);
   }
 
   useEffect(() => {
@@ -80,7 +216,7 @@ export default function IconGallery() {
 
     function handleOpenIconDetails(event: Event) {
       const iconName = (event as CustomEvent<string>).detail;
-      const icon = iconCatalog.find((entry) => entry.name === iconName);
+      const icon = iconByName.get(iconName);
       if (!icon) return;
 
       setSelected(icon);
@@ -115,10 +251,38 @@ export default function IconGallery() {
 
   return (
     <>
+      <TintFilterDef id={GALLERY_FILTER_ID} color={variant === "outline" ? outlineColor : null} />
+
       <div className="gallery-tools" ref={galleryTopRef}>
-        <p className="gallery-range" aria-live="polite">
-          Showing <strong>{startIndex + 1}–{endIndex}</strong> of <strong>{iconCatalog.length}</strong> icons
-        </p>
+        <div className="gallery-tools-left">
+          <div className="variant-toggle" role="tablist" aria-label="Icon style">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={variant === "original"}
+              className={`variant-tab${variant === "original" ? " is-active" : ""}`}
+              onClick={() => switchVariant("original")}
+            >
+              <span>Original</span>
+              <span className="variant-count">{originalIcons.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={variant === "outline"}
+              className={`variant-tab${variant === "outline" ? " is-active" : ""}`}
+              onClick={() => switchVariant("outline")}
+            >
+              <span>Outline</span>
+              <span className="variant-count">{outlineIcons.length}</span>
+            </button>
+          </div>
+
+          <p className="gallery-range" aria-live="polite">
+            Showing <strong>{startIndex + 1}–{endIndex}</strong> of <strong>{activeCatalog.length}</strong>
+          </p>
+        </div>
+
         <button className="gallery-search-trigger" type="button" onClick={() => {
           setQuery("");
           setActiveIndex(0);
@@ -129,9 +293,28 @@ export default function IconGallery() {
           <kbd><span>Ctrl</span><span>K</span></kbd>
         </button>
       </div>
+
+      {variant === "outline" && (
+        <div className="outline-color-bar">
+          <span className="outline-color-label">Color</span>
+          <ColorPickerControls
+            selectedColor={outlineColor}
+            onChange={setOutlineColor}
+            idPrefix="gallery"
+          />
+          <span className="outline-color-value">
+            {outlineColor ? outlineColor.toUpperCase() : "Default"}
+          </span>
+        </div>
+      )}
+
       <div className="icon-row">
-        {visibleIcons.map(({ name, Icon }, index) => {
+        {visibleIcons.map(({ name, Icon, isOutline }, index) => {
           const iconNumber = startIndex + index + 1;
+          const tintStyle =
+            isOutline && outlineColor
+              ? { filter: `url(#${GALLERY_FILTER_ID})` }
+              : undefined;
           return (
             <button
               className={`icon-card card-${index % 3}`}
@@ -139,9 +322,15 @@ export default function IconGallery() {
               type="button"
               aria-haspopup="dialog"
               aria-label={`View ${name} details`}
-              onClick={() => chooseIcon({ name, Icon })}
+              onClick={() => chooseIcon({ name, Icon, isOutline })}
             >
-              <span className="icon-art"><Icon size={56} aria-label={name.replace("Icon", "")} /></span>
+              <span className="icon-art">
+                <Icon
+                  size={56}
+                  aria-label={name.replace(/(?:Outline)?Icon$/, "")}
+                  style={tintStyle}
+                />
+              </span>
               <span className="icon-caption"><span>{name}</span><span className="icon-index">{String(iconNumber).padStart(2, "0")}</span></span>
             </button>
           );
@@ -266,8 +455,11 @@ export default function IconGallery() {
                     }}
                     onClick={() => chooseIcon(icon)}
                   >
-                    <span className="command-result-icon"><ResultIcon size={28} aria-label={icon.name.replace("Icon", "")} /></span>
+                    <span className="command-result-icon">
+                      <ResultIcon size={28} aria-label={icon.name.replace(/(?:Outline)?Icon$/, "")} />
+                    </span>
                     <span>{icon.name}</span>
+                    {icon.isOutline && <span className="command-result-badge">Outline</span>}
                     <span className="command-result-hint">View details ↗</span>
                   </button>
                 );
@@ -283,7 +475,9 @@ export default function IconGallery() {
       {selected && (
         <IconInspectorModal
           key={selected.name}
-          icon={selected}
+          initialIcon={selected}
+          initialColor={outlineColor}
+          onColorChange={setOutlineColor}
           onClose={() => setSelected(null)}
         />
       )}
@@ -292,20 +486,36 @@ export default function IconGallery() {
 }
 
 function IconInspectorModal({
-  icon,
+  initialIcon,
+  initialColor,
+  onColorChange,
   onClose,
 }: {
-  icon: IconEntry;
+  initialIcon: IconEntry;
+  initialColor: string | null;
+  onColorChange: (color: string | null) => void;
   onClose: () => void;
 }) {
+  const [activeIcon, setActiveIcon] = useState<IconEntry>(initialIcon);
+  const [outlineColor, setOutlineColor] = useState<string | null>(initialColor);
   const [copied, setCopied] = useState(false);
+  const [downloadState, setDownloadState] = useState<"idle" | "downloading" | "done" | "error">("idle");
   const [previewSize, setPreviewSize] = useState(48);
   const [previewRotation, setPreviewRotation] = useState(0);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previewCanvasRef = useRef<HTMLDivElement>(null);
+
+  const pair = getIconPair(activeIcon);
+  const hasBothVariants = Boolean(pair.original && pair.outline);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
+
+  function updateColor(nextColor: string | null) {
+    setOutlineColor(nextColor);
+    onColorChange(nextColor);
+  }
 
   async function copyText(text: string) {
     try {
@@ -317,18 +527,44 @@ function IconInspectorModal({
     }
   }
 
-  const SelectedIcon = icon.Icon;
+  async function handleDownloadSvg() {
+    const svgElement = previewCanvasRef.current?.querySelector("svg") ?? null;
+    setDownloadState("downloading");
+    try {
+      await downloadIconSvg(svgElement, {
+        name: activeIcon.name,
+        size: previewSize,
+        rotation: previewRotation,
+        color: activeIcon.isOutline ? outlineColor : null,
+      });
+      setDownloadState("done");
+      window.setTimeout(() => setDownloadState("idle"), 1800);
+    } catch {
+      setDownloadState("error");
+      window.setTimeout(() => setDownloadState("idle"), 2000);
+    }
+  }
+
+  const SelectedIcon = activeIcon.Icon;
+  const activeLabel = activeIcon.name.replace(/(?:Outline)?Icon$/, "");
+  const isTinted = activeIcon.isOutline && Boolean(outlineColor);
+  const previewStyle = {
+    transform: `rotate(${previewRotation}deg)`,
+    ...(isTinted ? { filter: `url(#${MODAL_FILTER_ID})` } : {}),
+  };
+
   const rotationProp = previewRotation !== 0
     ? ` style={{ transform: "rotate(${previewRotation}deg)" }}`
     : "";
   const usageCode = [
-    `import { ${icon.name} } from "crayonic";`,
+    `import { ${activeIcon.name} } from "crayonic";`,
     "",
-    `<${icon.name} size={${previewSize}} aria-label="${icon.name.replace("Icon", "")}"${rotationProp} />`,
+    `<${activeIcon.name} size={${previewSize}} aria-label="${activeLabel}"${rotationProp} />`,
   ].join("\n");
 
   return (
     <div className="icon-modal-backdrop" onClick={onClose}>
+      <TintFilterDef id={MODAL_FILTER_ID} color={isTinted ? outlineColor : null} />
       <section
         className="icon-modal inspector-modal"
         role="dialog"
@@ -338,17 +574,43 @@ function IconInspectorModal({
       >
         <header className="inspector-header">
           <div>
-            <p className="eyebrow">CRAYONIC ICON</p>
-            <h3 id="icon-modal-title">{icon.name}</h3>
+            <p className="eyebrow">{activeIcon.isOutline ? "CRAYONIC OUTLINE ICON" : "CRAYONIC ICON"}</p>
+            <h3 id="icon-modal-title">{activeIcon.name}</h3>
           </div>
           <button ref={closeButtonRef} className="modal-close" type="button" onClick={onClose} aria-label="Close icon details">×</button>
         </header>
 
-        <div className="preview-canvas" aria-label={`${icon.name.replace("Icon", "")} preview`}>
+        {hasBothVariants && (
+          <div className="inspector-variant-row">
+            <span className="control-label">Style</span>
+            <div className="variant-toggle variant-toggle-compact" role="tablist" aria-label="Icon variant">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!activeIcon.isOutline}
+                className={`variant-tab${!activeIcon.isOutline ? " is-active" : ""}`}
+                onClick={() => pair.original && setActiveIcon(pair.original)}
+              >
+                Original
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeIcon.isOutline}
+                className={`variant-tab${activeIcon.isOutline ? " is-active" : ""}`}
+                onClick={() => pair.outline && setActiveIcon(pair.outline)}
+              >
+                Outline
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="preview-canvas" ref={previewCanvasRef} aria-label={`${activeLabel} preview`}>
           <SelectedIcon
             size={previewSize}
-            aria-label={icon.name.replace("Icon", "")}
-            style={{ transform: `rotate(${previewRotation}deg)` }}
+            aria-label={activeLabel}
+            style={previewStyle}
           />
         </div>
 
@@ -363,9 +625,51 @@ function IconInspectorModal({
             <input id="preview-rotation" type="range" min="-180" max="180" step="1" value={previewRotation} onChange={(event) => setPreviewRotation(Number(event.target.value))} />
             <output htmlFor="preview-rotation">{previewRotation}°</output>
           </div>
+          {activeIcon.isOutline && (
+            <div className="preview-control-row preview-color-row">
+              <span className="control-label">Color</span>
+              <ColorPickerControls
+                selectedColor={outlineColor}
+                onChange={updateColor}
+                idPrefix="modal"
+              />
+              <output aria-live="polite">{outlineColor ? outlineColor.toUpperCase() : "Default"}</output>
+            </div>
+          )}
         </div>
 
-        <div className="inspector-usage-heading"><h4>Usage</h4></div>
+        <div className="inspector-usage-heading">
+          <h4>Usage</h4>
+          <button
+            className={`download-svg-button${downloadState === "done" ? " is-done" : ""}${downloadState === "error" ? " is-error" : ""}`}
+            type="button"
+            onClick={() => void handleDownloadSvg()}
+            disabled={downloadState === "downloading"}
+            aria-label={`Download ${activeIcon.name}.svg`}
+          >
+            {downloadState === "done" ? (
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.2 4.2L19 7" />
+                </svg>
+                <span>Downloaded!</span>
+              </>
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
+                </svg>
+                <span>
+                  {downloadState === "downloading"
+                    ? "Downloading…"
+                    : downloadState === "error"
+                      ? "Failed"
+                      : "Download SVG"}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
         <div className="inspector-code-panel">
           <div className="inspector-code-toolbar">
             <span className="code-tab" aria-current="page">
