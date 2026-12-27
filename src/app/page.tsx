@@ -1,23 +1,11 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import * as CrayonicIcons from "crayonic";
-import { RedHeartIcon } from "crayonic";
 import Image from "next/image";
 import CodeExample from "./code-example";
 import IconGallery from "./icon-gallery";
+import { CRAYONIC_VERSION, ICON_CATALOG } from "./icon-manifest";
 import InstallCommandButton from "./install-command-button";
 import StickerField from "./sticker-field";
 
-const crayonicPackage = JSON.parse(
-  readFileSync(
-    path.join(process.cwd(), "node_modules/crayonic/package.json"),
-    "utf8",
-  ),
-) as { version: string };
-
-const iconCount = Object.entries(CrayonicIcons).filter(
-  ([name, icon]) => name.endsWith("Icon") && typeof icon === "function",
-).length;
+const iconCount = ICON_CATALOG.length;
 
 export default function Home() {
   const currentYear = new Date().getFullYear();
@@ -30,8 +18,8 @@ export default function Home() {
             <span className="brand-stamp">c</span>
             crayonic<span className="wordmark-period">.</span>
           </a>
-          <span className="version-badge" aria-label={`Crayonic version ${crayonicPackage.version}`}>
-            v{crayonicPackage.version}
+          <span className="version-badge" aria-label={`Crayonic version ${CRAYONIC_VERSION}`}>
+            v{CRAYONIC_VERSION}
           </span>
         </div>
         <div className="nav-actions">
@@ -89,10 +77,20 @@ export default function Home() {
         </div>
         <a className="creator-pill" href="https://github.com/MOHIT-IITP" target="_blank" rel="noreferrer" aria-label="Made with love by Mohiitp on GitHub, opens in a new tab" title="Visit Mohiitp on GitHub">
           <span className="creator-by">made with</span>
-          <RedHeartIcon className="creator-mark" size={19} aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="creator-mark"
+            src="/icons/RedHeartIcon.webp"
+            alt=""
+            width={19}
+            height={19}
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+          />
           <span className="creator-by">by</span>
           <strong>Mohiitp</strong>
-          <Image className="creator-avatar" src="/mohiitp-profile.webp" alt="" width={26} height={26} />
+          <Image className="creator-avatar" src="/mohiitp-profile.webp" alt="" width={26} height={26} sizes="26px" />
         </a>
       </footer>
     </main>

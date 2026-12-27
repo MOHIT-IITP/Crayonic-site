@@ -1,9 +1,4 @@
-type ParsedSymbol = {
-  viewBox: string;
-  content: string;
-};
-
-const spriteCache = new Map<string, Promise<Map<string, ParsedSymbol>>>();
+const dataUrlCache = new Map<string, Promise<string>>();
 
 function escapeXml(value: string): string {
   return value
@@ -22,90 +17,46 @@ function getViewBoxCenter(viewBox: string): [number, number] {
   return [12, 12];
 }
 
-function loadSpriteSymbols(spriteUrl: string): Promise<Map<string, ParsedSymbol>> {
-  const cached = spriteCache.get(spriteUrl);
+function fetchAsDataUrl(url: string): Promise<string> {
+  const cached = dataUrlCache.get(url);
   if (cached) return cached;
 
-  const promise = fetch(spriteUrl)
+  const promise = fetch(url)
     .then(async (response) => {
       if (!response.ok) {
-        throw new Error(`Failed to load icon sprite (${response.status})`);
+        throw new Error(`Failed to fetch icon asset (${response.status})`);
       }
-      const markup = await response.text();
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(markup, "image/svg+xml");
-      const symbols = new Map<string, ParsedSymbol>();
-
-      doc.querySelectorAll("symbol[id]").forEach((symbol) => {
-        const id = symbol.getAttribute("id");
-        if (!id) return;
-        symbols.set(id, {
-          viewBox: symbol.getAttribute("viewBox") ?? "0 0 24 24",
-          content: symbol.innerHTML,
-        });
+      const blob = await response.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Failed to read icon asset"));
+        reader.readAsDataURL(blob);
       });
-
-      return symbols;
     })
     .catch((error) => {
-      spriteCache.delete(spriteUrl);
+      dataUrlCache.delete(url);
       throw error;
     });
 
-  spriteCache.set(spriteUrl, promise);
+  dataUrlCache.set(url, promise);
   return promise;
 }
 
-export async function downloadIconSvg(
-  svgElement: SVGSVGElement | null,
-  {
-    name,
-    size = 24,
-    rotation = 0,
-    color,
-  }: {
-    name: string;
-    size?: number;
-    rotation?: number;
-    color?: string | null;
-  },
-): Promise<void> {
-  if (!svgElement) {
-    throw new Error(`Icon SVG element not found for ${name}`);
-  }
-
+export async function downloadIconSvg({
+  name,
+  size = 24,
+  rotation = 0,
+  color,
+}: {
+  name: string;
+  size?: number;
+  rotation?: number;
+  color?: string | null;
+}): Promise<void> {
   const label = name.replace(/(?:Outline)?Icon$/, "");
-  const useElement = svgElement.querySelector("use");
-  const rawHref =
-    useElement?.getAttribute("href") ??
-    useElement?.getAttribute("xlink:href") ??
-    "";
-
-  let viewBox = svgElement.getAttribute("viewBox") ?? "0 0 24 24";
-  let innerContent = svgElement.innerHTML;
-
-  if (rawHref.includes("#")) {
-    const hashIndex = rawHref.indexOf("#");
-    const spriteUrl = rawHref.slice(0, hashIndex);
-    const symbolId = decodeURIComponent(rawHref.slice(hashIndex + 1));
-
-    if (spriteUrl) {
-      const resolvedUrl = new URL(spriteUrl, window.location.href).href;
-      const symbols = await loadSpriteSymbols(resolvedUrl);
-      const symbol = symbols.get(symbolId);
-      if (!symbol) {
-        throw new Error(`Symbol "${symbolId}" not found in icon sprite`);
-      }
-      viewBox = symbol.viewBox;
-      innerContent = symbol.content;
-    } else {
-      const localSymbol = document.getElementById(symbolId);
-      if (localSymbol) {
-        viewBox = localSymbol.getAttribute("viewBox") ?? viewBox;
-        innerContent = localSymbol.innerHTML;
-      }
-    }
-  }
+  const viewBox = "0 0 24 24";
+  const dataUrl = await fetchAsDataUrl(`/icons/${name}.webp`);
 
   const trimmedColor = color?.trim();
   const hasTint = Boolean(trimmedColor);
@@ -122,7 +73,7 @@ export async function downloadIconSvg(
     : "";
 
   const [cx, cy] = getViewBoxCenter(viewBox);
-  let body = innerContent;
+  let body = `<image x="0" y="0" width="24" height="24" href="${dataUrl}"/>`;
   if (hasTint) {
     body = `<g filter="url(#${filterId})">${body}</g>`;
   }

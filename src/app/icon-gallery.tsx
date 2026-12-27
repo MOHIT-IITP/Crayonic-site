@@ -1,29 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import * as CrayonicIcons from "crayonic";
-import type { IconProps } from "crayonic";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadIconSvg } from "./download-svg";
 import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
+import { ICON_CATALOG, type IconMeta } from "./icon-manifest";
 
 type IconVariant = "original" | "outline";
-type IconEntry = {
-  name: string;
-  Icon: ComponentType<IconProps>;
-  isOutline: boolean;
-};
 
-const iconCatalog: IconEntry[] = Object.entries(CrayonicIcons)
-  .filter(([name, icon]) => name.endsWith("Icon") && typeof icon === "function")
-  .map(([name, Icon]) => ({
-    name,
-    Icon: Icon as ComponentType<IconProps>,
-    isOutline: name.endsWith("OutlineIcon"),
-  }));
-
-const originalIcons = iconCatalog.filter((entry) => !entry.isOutline);
-const outlineIcons = iconCatalog.filter((entry) => entry.isOutline);
-const iconByName = new Map(iconCatalog.map((entry) => [entry.name, entry]));
+const originalIcons = ICON_CATALOG.filter((entry) => !entry.isOutline);
+const outlineIcons = ICON_CATALOG.filter((entry) => entry.isOutline);
+const iconByName = new Map(ICON_CATALOG.map((entry) => [entry.name, entry]));
 
 const GALLERY_FILTER_ID = "crayonic-gallery-outline-tint";
 const MODAL_FILTER_ID = "crayonic-modal-outline-tint";
@@ -40,9 +26,9 @@ const COLOR_PRESETS: Array<{ label: string; value: string }> = [
 
 const ICONS_PER_PAGE = 28;
 
-function getIconPair(entry: IconEntry): {
-  original: IconEntry | null;
-  outline: IconEntry | null;
+function getIconPair(entry: IconMeta): {
+  original: IconMeta | null;
+  outline: IconMeta | null;
 } {
   if (entry.isOutline) {
     const originalName = entry.name.replace(/OutlineIcon$/, "Icon");
@@ -167,7 +153,7 @@ function ColorPickerControls({
 }
 
 export default function IconGallery() {
-  const [selected, setSelected] = useState<IconEntry | null>(null);
+  const [selected, setSelected] = useState<IconMeta | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -232,11 +218,16 @@ export default function IconGallery() {
     };
   }, []);
 
-  const matchingIcons = iconCatalog.filter(({ name }) =>
-    name.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const matchingIcons = useMemo(() => {
+    if (!paletteOpen) return [];
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return ICON_CATALOG;
+    return ICON_CATALOG.filter(({ name }) =>
+      name.toLowerCase().includes(normalized),
+    );
+  }, [paletteOpen, query]);
 
-  function chooseIcon(icon: IconEntry) {
+  function chooseIcon(icon: IconMeta) {
     setSelected(icon);
     setPaletteOpen(false);
     setQuery("");
@@ -309,7 +300,8 @@ export default function IconGallery() {
       )}
 
       <div className="icon-row">
-        {visibleIcons.map(({ name, Icon, isOutline }, index) => {
+        {visibleIcons.map((entry, index) => {
+          const { name, isOutline } = entry;
           const iconNumber = startIndex + index + 1;
           const tintStyle =
             isOutline && outlineColor
@@ -322,12 +314,17 @@ export default function IconGallery() {
               type="button"
               aria-haspopup="dialog"
               aria-label={`View ${name} details`}
-              onClick={() => chooseIcon({ name, Icon, isOutline })}
+              onClick={() => chooseIcon(entry)}
             >
               <span className="icon-art">
-                <Icon
-                  size={56}
-                  aria-label={name.replace(/(?:Outline)?Icon$/, "")}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/icons/${name}.webp`}
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
+                  alt={name.replace(/(?:Outline)?Icon$/, "")}
                   style={tintStyle}
                 />
               </span>
@@ -428,9 +425,7 @@ export default function IconGallery() {
               <kbd>ESC</kbd>
             </label>
             <div className="command-results" aria-label="Matching icons">
-              {matchingIcons.length > 0 ? matchingIcons.map((icon, index) => {
-                const ResultIcon = icon.Icon;
-                return (
+              {matchingIcons.length > 0 ? matchingIcons.map((icon, index) => (
                   <button
                     className="command-result"
                     type="button"
@@ -456,18 +451,26 @@ export default function IconGallery() {
                     onClick={() => chooseIcon(icon)}
                   >
                     <span className="command-result-icon">
-                      <ResultIcon size={28} aria-label={icon.name.replace(/(?:Outline)?Icon$/, "")} />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/icons/${icon.name}.webp`}
+                        width={22}
+                        height={22}
+                        loading="lazy"
+                        decoding="async"
+                        alt=""
+                        aria-hidden="true"
+                      />
                     </span>
                     <span>{icon.name}</span>
                     {icon.isOutline && <span className="command-result-badge">Outline</span>}
                     <span className="command-result-hint">View details ↗</span>
                   </button>
-                );
-              }) : (
+              )) : (
                 <p className="command-empty">No icons match “{query}”.</p>
               )}
             </div>
-            <div className="command-footer"><span>{matchingIcons.length} {matchingIcons.length === 1 ? "icon" : "icons"}</span><span>{iconCatalog.length} icons · Choose one to view its code</span></div>
+            <div className="command-footer"><span>{matchingIcons.length} {matchingIcons.length === 1 ? "icon" : "icons"}</span><span>{ICON_CATALOG.length} icons · Choose one to view its code</span></div>
           </section>
         </div>
       )}
@@ -491,19 +494,18 @@ function IconInspectorModal({
   onColorChange,
   onClose,
 }: {
-  initialIcon: IconEntry;
+  initialIcon: IconMeta;
   initialColor: string | null;
   onColorChange: (color: string | null) => void;
   onClose: () => void;
 }) {
-  const [activeIcon, setActiveIcon] = useState<IconEntry>(initialIcon);
+  const [activeIcon, setActiveIcon] = useState<IconMeta>(initialIcon);
   const [outlineColor, setOutlineColor] = useState<string | null>(initialColor);
   const [copied, setCopied] = useState(false);
   const [downloadState, setDownloadState] = useState<"idle" | "downloading" | "done" | "error">("idle");
   const [previewSize, setPreviewSize] = useState(48);
   const [previewRotation, setPreviewRotation] = useState(0);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const previewCanvasRef = useRef<HTMLDivElement>(null);
 
   const pair = getIconPair(activeIcon);
   const hasBothVariants = Boolean(pair.original && pair.outline);
@@ -528,10 +530,9 @@ function IconInspectorModal({
   }
 
   async function handleDownloadSvg() {
-    const svgElement = previewCanvasRef.current?.querySelector("svg") ?? null;
     setDownloadState("downloading");
     try {
-      await downloadIconSvg(svgElement, {
+      await downloadIconSvg({
         name: activeIcon.name,
         size: previewSize,
         rotation: previewRotation,
@@ -545,7 +546,6 @@ function IconInspectorModal({
     }
   }
 
-  const SelectedIcon = activeIcon.Icon;
   const activeLabel = activeIcon.name.replace(/(?:Outline)?Icon$/, "");
   const isTinted = activeIcon.isOutline && Boolean(outlineColor);
   const previewStyle = {
@@ -606,10 +606,14 @@ function IconInspectorModal({
           </div>
         )}
 
-        <div className="preview-canvas" ref={previewCanvasRef} aria-label={`${activeLabel} preview`}>
-          <SelectedIcon
-            size={previewSize}
-            aria-label={activeLabel}
+        <div className="preview-canvas" aria-label={`${activeLabel} preview`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/icons/${activeIcon.name}.webp`}
+            width={previewSize}
+            height={previewSize}
+            decoding="async"
+            alt={activeLabel}
             style={previewStyle}
           />
         </div>

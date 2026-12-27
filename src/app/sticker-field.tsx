@@ -1,11 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
-import * as CrayonicIcons from "crayonic";
-import type { IconProps } from "crayonic";
 import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
-
-const icons = CrayonicIcons as unknown as Record<string, ComponentType<IconProps>>;
 
 const stickers = [
   { name: "WavingHandIcon", size: 66, left: "8%", top: "20%", rotate: -21 },
@@ -26,33 +21,40 @@ const stickers = [
   { name: "IdeaIcon", size: 54, left: "35%", top: "91%", rotate: -14 },
   { name: "BluetoothIcon", size: 48, left: "83%", top: "60%", rotate: 20 },
   { name: "WebEarthIcon", size: 52, left: "23%", top: "10%", rotate: -8 },
-];
+] as const;
 
 export default function StickerField() {
   return (
     <div className="sticker-field">
-      {stickers.map((sticker, index) => {
-        const Icon = icons[sticker.name];
-        if (!Icon) return null;
-
-        return (
-          <button
-            className={`floating-sticker floating-sticker-${index + 1}`}
-            key={`${sticker.name}-${index}`}
-            type="button"
-            aria-label={`View ${sticker.name.replace("Icon", "")} icon controls`}
-            aria-haspopup="dialog"
-            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_ICON_DETAILS_EVENT, { detail: sticker.name }))}
-            style={{
-              left: sticker.left,
-              top: sticker.top,
-              transform: `rotate(${sticker.rotate}deg)`,
-            }}
-          >
-            <Icon size={sticker.size} aria-hidden="true" />
-          </button>
-        );
-      })}
+      {stickers.map((sticker, index) => (
+        <button
+          className={`floating-sticker floating-sticker-${index + 1}`}
+          key={`${sticker.name}-${index}`}
+          type="button"
+          aria-label={`View ${sticker.name.replace("Icon", "")} icon controls`}
+          aria-haspopup="dialog"
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent(OPEN_ICON_DETAILS_EVENT, { detail: sticker.name }),
+            )
+          }
+          style={{
+            left: sticker.left,
+            top: sticker.top,
+            transform: `rotate(${sticker.rotate}deg)`,
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/icons/${sticker.name}.webp`}
+            width={sticker.size}
+            height={sticker.size}
+            alt=""
+            decoding="async"
+            aria-hidden="true"
+          />
+        </button>
+      ))}
     </div>
   );
 }
