@@ -40,17 +40,6 @@ function formatIconTitle(name: string): string {
     .trim();
 }
 
-function getRelatedIcons(icon: IconMeta, count = 5): IconMeta[] {
-  const pool = icon.isOutline ? outlineIcons : originalIcons;
-  const idx = pool.findIndex((entry) => entry.name === icon.name);
-  if (idx === -1 || pool.length <= 1) return [];
-  const results: IconMeta[] = [];
-  for (let offset = 1; results.length < count && offset < pool.length; offset += 1) {
-    results.push(pool[(idx + offset) % pool.length]);
-  }
-  return results;
-}
-
 function getIconPair(entry: IconMeta): {
   original: IconMeta | null;
   outline: IconMeta | null;
@@ -549,7 +538,6 @@ function IconInspectorModal({
   onClose: () => void;
 }) {
   const [activeIcon, setActiveIcon] = useState<IconMeta>(initialIcon);
-  const [history, setHistory] = useState<IconMeta[]>([]);
   const [outlineColor, setOutlineColor] = useState<string | null>(initialColor);
   const [darkPreview, setDarkPreview] = useState(false);
   const [framework, setFramework] = useState<FrameworkTab>("react");
@@ -562,27 +550,10 @@ function IconInspectorModal({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const pair = getIconPair(activeIcon);
-  const relatedIcons = useMemo(() => getRelatedIcons(activeIcon, 5), [activeIcon]);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
-
-  function navigateToIcon(nextIcon: IconMeta) {
-    if (nextIcon.name === activeIcon.name) return;
-    setHistory((prev) => [...prev, activeIcon]);
-    setActiveIcon(nextIcon);
-  }
-
-  function handleBack() {
-    if (history.length > 0) {
-      const previous = history[history.length - 1];
-      setHistory((prev) => prev.slice(0, -1));
-      setActiveIcon(previous);
-      return;
-    }
-    onClose();
-  }
 
   function updateColor(nextColor: string | null) {
     setOutlineColor(nextColor);
@@ -697,9 +668,9 @@ function IconInspectorModal({
             <button
               className="inspector-icon-btn"
               type="button"
-              onClick={handleBack}
-              aria-label={history.length > 0 ? "Back to previous icon" : "Back to gallery"}
-              title={history.length > 0 ? "Back" : "Close"}
+              onClick={onClose}
+              aria-label="Back to gallery"
+              title="Close"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M19 12H5m0 0l6 6m-6-6l6-6" />
@@ -758,6 +729,45 @@ function IconInspectorModal({
           </div>
 
           <div className="preview-controls">
+            <div className="preview-control-row">
+              <span className="control-label-with-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4l-.4-.4a1.5 1.5 0 0 1 1-2.6H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z" />
+                  <circle cx="8" cy="11" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="14.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+                <span>Color</span>
+              </span>
+              <div className="modal-color-pill" role="group" aria-label="Icon color">
+                <button
+                  type="button"
+                  className={`modal-swatch modal-swatch-original${!isTinted ? " is-active" : ""}`}
+                  aria-pressed={!isTinted}
+                  aria-label="Original color"
+                  title="Original"
+                  onClick={() => updateColor(null)}
+                />
+                {COLOR_PRESETS.map((preset) => {
+                  const isActive =
+                    isTinted && outlineColor?.toLowerCase() === preset.value.toLowerCase();
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      className={`modal-swatch${isActive ? " is-active" : ""}`}
+                      style={{ backgroundColor: preset.value }}
+                      aria-pressed={isActive}
+                      aria-label={`${preset.label} (${preset.value})`}
+                      title={preset.label}
+                      onClick={() => updateColor(preset.value)}
+                    />
+                  );
+                })}
+              </div>
+              <output aria-live="polite">{colorLabel}</output>
+            </div>
+
             <div className="preview-control-row">
               <label className="control-label-with-icon" htmlFor="preview-size">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -865,45 +875,6 @@ function IconInspectorModal({
                 </button>
               </div>
               <output htmlFor="preview-rotation">{previewRotation}°</output>
-            </div>
-
-            <div className="preview-control-row">
-              <span className="control-label-with-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4l-.4-.4a1.5 1.5 0 0 1 1-2.6H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z" />
-                  <circle cx="8" cy="11" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="14.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
-                </svg>
-                <span>Color</span>
-              </span>
-              <div className="modal-color-pill" role="group" aria-label="Icon color">
-                <button
-                  type="button"
-                  className={`modal-swatch modal-swatch-original${!isTinted ? " is-active" : ""}`}
-                  aria-pressed={!isTinted}
-                  aria-label="Original color"
-                  title="Original"
-                  onClick={() => updateColor(null)}
-                />
-                {COLOR_PRESETS.map((preset) => {
-                  const isActive =
-                    isTinted && outlineColor?.toLowerCase() === preset.value.toLowerCase();
-                  return (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      className={`modal-swatch${isActive ? " is-active" : ""}`}
-                      style={{ backgroundColor: preset.value }}
-                      aria-pressed={isActive}
-                      aria-label={`${preset.label} (${preset.value})`}
-                      title={preset.label}
-                      onClick={() => updateColor(preset.value)}
-                    />
-                  );
-                })}
-              </div>
-              <output aria-live="polite">{colorLabel}</output>
             </div>
           </div>
 
@@ -1027,35 +998,6 @@ function IconInspectorModal({
             <pre className="inspector-code"><code>{usageCode}</code></pre>
           </div>
         </div>
-
-        {relatedIcons.length > 0 && (
-          <footer className="inspector-footer">
-            <span className="inspector-related-label">Related</span>
-            <div className="inspector-related-list">
-              {relatedIcons.map((item) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  className="inspector-related-item"
-                  onClick={() => navigateToIcon(item)}
-                  aria-label={`View ${formatIconTitle(item.name)}`}
-                  title={formatIconTitle(item.name)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/icons/${item.name}.webp`}
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    alt=""
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
-            </div>
-          </footer>
-        )}
       </section>
     </div>
   );
