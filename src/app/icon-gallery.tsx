@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildIconSvg, downloadIconPng, downloadIconSvg } from "./download-svg";
 import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
-import { ICON_CATALOG, type IconMeta } from "./icon-manifest";
+import { ICON_CATALOG, SPRITE_META, type IconMeta } from "./icon-manifest";
+import IconSprite from "./icon-sprite";
 
 type IconVariant = "original" | "outline";
 type FrameworkTab = "react" | "js";
@@ -28,8 +29,6 @@ const COLOR_PRESETS: Array<{ label: string; value: string }> = [
 
 const SIZE_STOPS = [16, 24, 32, 48, 64, 72, 84, 96];
 const ROTATE_TICKS = Array.from({ length: 25 }, (_, i) => i);
-
-const ICONS_PER_PAGE = 28;
 
 function formatIconTitle(name: string): string {
   return name
@@ -56,32 +55,6 @@ function getIconPair(entry: IconMeta): {
     original: entry,
     outline: iconByName.get(outlineName) ?? null,
   };
-}
-
-function getPageNumbers(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
-
-  const pages: Array<number | "ellipsis"> = [1];
-
-  if (currentPage > 3) {
-    pages.push("ellipsis");
-  }
-
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
-
-  for (let page = start; page <= end; page += 1) {
-    pages.push(page);
-  }
-
-  if (currentPage < totalPages - 2) {
-    pages.push("ellipsis");
-  }
-
-  pages.push(totalPages);
-  return pages;
 }
 
 function TintFilterDef({ id, color }: { id: string; color: string | null }) {
@@ -177,33 +150,32 @@ export default function IconGallery() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
   const [variant, setVariant] = useState<IconVariant>("original");
   const [outlineColor, setOutlineColor] = useState<string | null>(null);
-  const galleryTopRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeCatalog = variant === "outline" ? outlineIcons : originalIcons;
-  const totalPages = Math.max(1, Math.ceil(activeCatalog.length / ICONS_PER_PAGE));
-  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-  const startIndex = (safeCurrentPage - 1) * ICONS_PER_PAGE;
-  const endIndex = Math.min(startIndex + ICONS_PER_PAGE, activeCatalog.length);
-  const visibleIcons = activeCatalog.slice(startIndex, endIndex);
-  const pageNumbers = getPageNumbers(safeCurrentPage, totalPages);
-
-  function goToPage(page: number) {
-    const nextPage = Math.min(Math.max(1, page), totalPages);
-    if (nextPage === safeCurrentPage) return;
-    setCurrentPage(nextPage);
-    galleryTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
 
   function switchVariant(nextVariant: IconVariant) {
     if (nextVariant === variant) return;
     setVariant(nextVariant);
-    setCurrentPage(1);
   }
+
+  useEffect(() => {
+    // Warm up the outline sprite in the background so switching tabs is instant.
+    const warmup = () => {
+      const img = new window.Image();
+      img.decoding = "async";
+      img.src = SPRITE_META.outline.src;
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warmup);
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = globalThis.setTimeout(warmup, 250);
+    return () => globalThis.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     function handleGlobalKeys(event: KeyboardEvent) {
@@ -264,7 +236,7 @@ export default function IconGallery() {
     <>
       <TintFilterDef id={GALLERY_FILTER_ID} color={variant === "outline" ? outlineColor : null} />
 
-      <div className="gallery-tools" ref={galleryTopRef}>
+      <div className="gallery-tools">
         <div className="gallery-tools-left">
           <div className="variant-toggle" role="tablist" aria-label="Icon style">
             <button
@@ -290,7 +262,7 @@ export default function IconGallery() {
           </div>
 
           <p className="gallery-range" aria-live="polite">
-            Showing <strong>{startIndex + 1}–{endIndex}</strong> of <strong>{activeCatalog.length}</strong>
+            Showing all <strong>{activeCatalog.length}</strong> icons
           </p>
         </div>
 
@@ -320,9 +292,8 @@ export default function IconGallery() {
       )}
 
       <div className="icon-row">
-        {visibleIcons.map((entry, index) => {
+        {activeCatalog.map((entry, index) => {
           const { name, isOutline } = entry;
-          const iconNumber = startIndex + index + 1;
           const tintStyle =
             isOutline && outlineColor
               ? { filter: `url(#${GALLERY_FILTER_ID})` }
@@ -337,74 +308,13 @@ export default function IconGallery() {
               onClick={() => chooseIcon(entry)}
             >
               <span className="icon-art">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/icons/${name}.webp`}
-                  width={56}
-                  height={56}
-                  loading="lazy"
-                  decoding="async"
-                  alt={name.replace(/(?:Outline)?Icon$/, "")}
-                  style={tintStyle}
-                />
+                <IconSprite icon={entry} size={56} style={tintStyle} />
               </span>
-              <span className="icon-caption"><span>{name}</span><span className="icon-index">{String(iconNumber).padStart(2, "0")}</span></span>
+              <span className="icon-caption"><span>{name}</span><span className="icon-index">{String(index + 1).padStart(2, "0")}</span></span>
             </button>
           );
         })}
       </div>
-
-      {totalPages > 1 && (
-        <nav className="pagination" aria-label="Icon collection pagination">
-          <p className="pagination-summary">
-            Page <strong>{safeCurrentPage}</strong> of <strong>{totalPages}</strong>
-          </p>
-          <div className="pagination-controls">
-            <button
-              className="pagination-button pagination-nav"
-              type="button"
-              onClick={() => goToPage(safeCurrentPage - 1)}
-              disabled={safeCurrentPage === 1}
-              aria-label="Previous page"
-            >
-              <span aria-hidden="true">←</span>
-              <span>Prev</span>
-            </button>
-
-            <div className="pagination-pages">
-              {pageNumbers.map((page, index) =>
-                page === "ellipsis" ? (
-                  <span className="pagination-ellipsis" key={`ellipsis-${index}`} aria-hidden="true">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={page}
-                    type="button"
-                    className={`pagination-button pagination-page${page === safeCurrentPage ? " is-active" : ""}`}
-                    aria-current={page === safeCurrentPage ? "page" : undefined}
-                    aria-label={`Page ${page}`}
-                    onClick={() => goToPage(page)}
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-            </div>
-
-            <button
-              className="pagination-button pagination-nav"
-              type="button"
-              onClick={() => goToPage(safeCurrentPage + 1)}
-              disabled={safeCurrentPage === totalPages}
-              aria-label="Next page"
-            >
-              <span>Next</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </div>
-        </nav>
-      )}
 
       {paletteOpen && (
         <div className="command-backdrop" onClick={() => setPaletteOpen(false)}>
@@ -471,16 +381,7 @@ export default function IconGallery() {
                     onClick={() => chooseIcon(icon)}
                   >
                     <span className="command-result-icon">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/icons/${icon.name}.webp`}
-                        width={22}
-                        height={22}
-                        loading="lazy"
-                        decoding="async"
-                        alt=""
-                        aria-hidden="true"
-                      />
+                      <IconSprite icon={icon} size={22} />
                     </span>
                     <span>{icon.name}</span>
                     {icon.isOutline && <span className="command-result-badge">Outline</span>}
@@ -717,15 +618,7 @@ function IconInspectorModal({
                 </svg>
               )}
             </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/icons/${activeIcon.name}.webp`}
-              width={previewSize}
-              height={previewSize}
-              decoding="async"
-              alt={activeLabel}
-              style={previewStyle}
-            />
+            <IconSprite icon={activeIcon} size={previewSize} style={previewStyle} />
           </div>
 
           <div className="preview-controls">

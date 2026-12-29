@@ -48,7 +48,8 @@ h1 { margin: 0; font-family: var(--font-kalam), Kalam, cursive; font-size: clamp
 .floating-sticker { position: absolute; display: grid; padding: 0; place-items: center; border: 0; appearance: none; background: transparent; color: inherit; cursor: pointer; filter: drop-shadow(0 4px 5px #3332); transition: filter .16s ease, scale .16s ease; }
 .floating-sticker:hover { filter: drop-shadow(0 6px 7px #3334); scale: 1.08; }
 .floating-sticker:focus-visible { border-radius: 50%; outline: 2px solid var(--orange); outline-offset: 4px; }
-.floating-sticker svg, .floating-sticker img { display: block; overflow: visible; }
+.floating-sticker svg, .floating-sticker img, .floating-sticker .icon-sprite { display: block; overflow: visible; }
+.icon-sprite { display: block; background-repeat: no-repeat; flex: 0 0 auto; }
 
 .install-panel { width: min(100%, 390px); margin: 0 auto; overflow: hidden; border: 1px solid #e2e1dc; border-radius: 15px; background: #fff; box-shadow: 0 3px 0 #e8e5dd; text-align: left; }
 .install-toolbar { display: flex; height: 44px; align-items: center; gap: 3px; padding: 5px 7px; border-bottom: 1px solid #eee; background: #f7f7f5; }
@@ -71,7 +72,7 @@ h1 { margin: 0; font-family: var(--font-kalam), Kalam, cursive; font-size: clamp
 h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
 .section-description { max-width: 340px; margin: 0 0 3px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .icon-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
-.icon-card { width: 100%; min-width: 0; padding: 12px; border: 1px solid #292823; border-radius: 8px; box-shadow: 3px 4px 0 #292823; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
+.icon-card { width: 100%; min-width: 0; padding: 12px; border: 1px solid #292823; border-radius: 8px; box-shadow: 3px 4px 0 #292823; color: var(--ink); font: inherit; text-align: left; cursor: pointer; contain: layout style; content-visibility: auto; contain-intrinsic-size: auto 138px; transition: transform .16s ease, box-shadow .16s ease; }
 .icon-card:hover { transform: translateY(-3px) rotate(0); box-shadow: 4px 7px 0 #292823; }
 .icon-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 5px; }
 .card-0 { background: #efeeea; transform: rotate(-.6deg); }
@@ -135,7 +136,7 @@ h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
 .command-result { display: flex; width: 100%; align-items: center; gap: 10px; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit; font-size: 12px; }
 .command-result:hover, .command-result:focus-visible { outline: 0; background: #f2eee4; }
 .command-result-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: #fffefa; }
-.command-result-icon svg, .command-result-icon img { display: block; width: 22px; height: 22px; }
+.command-result-icon svg, .command-result-icon img, .command-result-icon .icon-sprite { display: block; width: 22px; height: 22px; }
 .command-result-badge { padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; background: #fffefa; color: var(--muted); font-family: var(--font-dm-mono), 'DM Mono', monospace; font-size: 9px; }
 .command-result-hint { margin-left: auto; color: #96938a; font-size: 10px; }
 .command-empty { margin: 0; padding: 20px 12px; color: var(--muted); text-align: center; font-size: 12px; }
@@ -157,7 +158,7 @@ h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
 .inspector-body { padding: 18px 22px 22px; }
 .preview-canvas { position: relative; display: grid; height: 188px; margin-bottom: 18px; place-items: center; overflow: hidden; border: 1px solid #ececef; border-radius: 16px; background-color: #ffffff; background-image: radial-gradient(#e4e4e7 1px, transparent 1px); background-position: 8px 8px; background-size: 18px 18px; transition: background-color .18s ease, border-color .18s ease; }
 .preview-canvas.is-dark { border-color: #27272a; background-color: #18181b; background-image: radial-gradient(#3f3f46 1px, transparent 1px); }
-.preview-canvas svg, .preview-canvas img { display: block; max-width: 80%; max-height: 80%; filter: drop-shadow(0 6px 12px #00000018); transition: width .14s ease, height .14s ease; }
+.preview-canvas svg, .preview-canvas img, .preview-canvas .icon-sprite { display: block; max-width: 80%; max-height: 80%; filter: drop-shadow(0 6px 12px #00000018); transition: width .14s ease, height .14s ease; }
 .preview-theme-toggle { position: absolute; top: 12px; right: 12px; display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 1px solid #e4e4e7; border-radius: 50%; background: #ffffff; color: #52525b; box-shadow: 0 2px 6px #0000000a; cursor: pointer; transition: background-color .14s ease, color .14s ease, border-color .14s ease; }
 .preview-theme-toggle:hover { background: #f4f4f5; color: #18181b; }
 .preview-canvas.is-dark .preview-theme-toggle { border-color: #3f3f46; background: #27272a; color: #e4e4e7; }
@@ -272,7 +273,7 @@ h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
   .install-tab { padding: 0 8px; font-size: 10px; }
   .install-command code { font-size: 10px; }
   .floating-sticker:nth-child(n+5) { display: none; }
-  .floating-sticker svg, .floating-sticker img { max-width: 40px; max-height: 40px; }
+  .floating-sticker svg, .floating-sticker img, .floating-sticker .icon-sprite { max-width: 40px; max-height: 40px; }
   .collection { padding: 51px 0 65px; }
   .usage-section { grid-template-columns: 1fr; gap: 20px; padding: 51px 0 60px; }
   .code-example { padding: 19px 17px; font-size: 10px; }
@@ -282,7 +283,7 @@ h2 { margin: 0; font-size: clamp(27px, 3vw, 37px); letter-spacing: -1.8px; }
   .icon-card { padding: 11px; }
   .icon-card:hover { transform: translateY(-2px); }
   .icon-art { height: 84px; }
-  .icon-art svg, .icon-art img { width: 48px; height: 48px; }
+  .icon-art svg, .icon-art img, .icon-art .icon-sprite { width: 48px; height: 48px; }
   .icon-caption { min-height: 41px; padding-top: 10px; font-size: 12px; }
   .icon-modal { border-radius: 20px; }
   .inspector-header { padding: 12px 14px; }

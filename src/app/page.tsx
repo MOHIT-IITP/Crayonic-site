@@ -1,13 +1,17 @@
 import Image from "next/image";
+import { preload } from "react-dom";
 import CodeExample from "./code-example";
 import IconGallery from "./icon-gallery";
-import { CRAYONIC_VERSION, ICON_CATALOG } from "./icon-manifest";
+import { CRAYONIC_VERSION, ICON_CATALOG, SPRITE_META } from "./icon-manifest";
+import IconSprite from "./icon-sprite";
 import InstallCommandButton from "./install-command-button";
 import StickerField from "./sticker-field";
 
 const iconCount = ICON_CATALOG.length;
+const redHeartIcon = ICON_CATALOG.find((icon) => icon.name === "RedHeartIcon");
 
 export default function Home() {
+  preload(SPRITE_META.original.src, { as: "image", type: "image/webp" });
   const currentYear = new Date().getFullYear();
 
   return (
@@ -77,17 +81,9 @@ export default function Home() {
         </div>
         <a className="creator-pill" href="https://github.com/MOHIT-IITP" target="_blank" rel="noreferrer" aria-label="Made with love by Mohiitp on GitHub, opens in a new tab" title="Visit Mohiitp on GitHub">
           <span className="creator-by">made with</span>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="creator-mark"
-            src="/icons/RedHeartIcon.webp"
-            alt=""
-            width={19}
-            height={19}
-            loading="lazy"
-            decoding="async"
-            aria-hidden="true"
-          />
+          {redHeartIcon ? (
+            <IconSprite className="creator-mark" icon={redHeartIcon} size={19} />
+          ) : null}
           <span className="creator-by">by</span>
           <strong>Mohiitp</strong>
           <Image className="creator-avatar" src="/mohiitp-profile.webp" alt="" width={26} height={26} sizes="26px" />

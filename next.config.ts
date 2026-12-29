@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/sprites/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/mohiitp-profile.webp",
         headers: [
           {

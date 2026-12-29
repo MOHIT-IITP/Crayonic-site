@@ -10,7 +10,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "crayonic": "^0.2.4",
+    "crayonic": "^0.2.5",
     "next": "latest",
     "react": "^19.3.1",
     "react-dom": "latest"

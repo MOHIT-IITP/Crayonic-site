@@ -2,8 +2,9 @@
 
 import { OPEN_ICON_DETAILS_EVENT } from "./icon-events";
 import { ICON_CATALOG } from "./icon-manifest";
+import IconSprite from "./icon-sprite";
 
-const availableIconNames = new Set(ICON_CATALOG.map((icon) => icon.name));
+const iconByName = new Map(ICON_CATALOG.map((icon) => [icon.name, icon]));
 
 const stickers = [
   { name: "WavingHandIcon", size: 66, left: "8%", top: "20%", rotate: -21 },
@@ -32,37 +33,31 @@ const stickers = [
 export default function StickerField() {
   return (
     <div className="sticker-field">
-      {stickers
-        .filter((sticker) => availableIconNames.has(sticker.name))
-        .map((sticker, index) => (
-        <button
-          className={`floating-sticker floating-sticker-${index + 1}`}
-          key={`${sticker.name}-${index}`}
-          type="button"
-          aria-label={`View ${sticker.name.replace("Icon", "")} icon controls`}
-          aria-haspopup="dialog"
-          onClick={() =>
-            window.dispatchEvent(
-              new CustomEvent(OPEN_ICON_DETAILS_EVENT, { detail: sticker.name }),
-            )
-          }
-          style={{
-            left: sticker.left,
-            top: sticker.top,
-            transform: `rotate(${sticker.rotate}deg)`,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/icons/${sticker.name}.webp`}
-            width={sticker.size}
-            height={sticker.size}
-            alt=""
-            decoding="async"
-            aria-hidden="true"
-          />
-        </button>
-      ))}
+      {stickers.map((sticker, index) => {
+        const icon = iconByName.get(sticker.name);
+        if (!icon) return null;
+        return (
+          <button
+            className={`floating-sticker floating-sticker-${index + 1}`}
+            key={`${sticker.name}-${index}`}
+            type="button"
+            aria-label={`View ${sticker.name.replace("Icon", "")} icon controls`}
+            aria-haspopup="dialog"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent(OPEN_ICON_DETAILS_EVENT, { detail: sticker.name }),
+              )
+            }
+            style={{
+              left: sticker.left,
+              top: sticker.top,
+              transform: `rotate(${sticker.rotate}deg)`,
+            }}
+          >
+            <IconSprite icon={icon} size={sticker.size} />
+          </button>
+        );
+      })}
     </div>
   );
 }

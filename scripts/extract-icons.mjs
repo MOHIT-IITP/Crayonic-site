@@ -1,6 +1,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+
+const CELL_SIZE = 96;
+const CELL_PAD = 2;
+const STRIDE = CELL_SIZE + CELL_PAD * 2;
+const SPRITE_COLS = 15;
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const crayonicDir = path.join(rootDir, "node_modules", "crayonic");
@@ -12,25 +18,117 @@ const outDir = path.join(rootDir, "public", "icons");
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
+const spriteDir = path.join(rootDir, "public", "sprites");
+rmSync(spriteDir, { recursive: true, force: true });
+mkdirSync(spriteDir, { recursive: true });
+
 // Extract all <symbol> entries that embed base64 WebP images.
 const symbolPattern =
   /<symbol id="([^"]+)" viewBox="([^"]+)"><image[^>]*href="data:image\/webp;base64,([^"]+)"\/><\/symbol>/g;
 
-const icons = [];
+const rawIcons = [];
 let match;
 while ((match = symbolPattern.exec(svgSource)) !== null) {
   const [, name, , base64Data] = match;
   const buffer = Buffer.from(base64Data, "base64");
   writeFileSync(path.join(outDir, `${name}.webp`), buffer);
-  icons.push({
+  rawIcons.push({
     name,
     isOutline: name.endsWith("OutlineIcon"),
+    buffer,
   });
 }
 
-if (icons.length === 0) {
+if (rawIcons.length === 0) {
   throw new Error(`No icon symbols extracted from ${svgPath}`);
 }
+
+async function buildSpriteSheet(items, outputFile) {
+  const cols = SPRITE_COLS;
+  const rows = Math.ceil(items.length / cols);
+  const width = cols * STRIDE;
+  const height = rows * STRIDE;
+
+  const composites = await Promise.all(
+    items.map(async (item, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const resized = await sharp(item.buffer)
+        .resize(CELL_SIZE, CELL_SIZE, {
+          fit: "contain",
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        })
+        .toBuffer();
+
+      return {
+        input: resized,
+        left: col * STRIDE + CELL_PAD,
+        top: row * STRIDE + CELL_PAD,
+      };
+    }),
+  );
+
+  await sharp({
+    create: {
+      width,
+      height,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite(composites)
+    .webp({ quality: 82, alphaQuality: 90, effort: 5 })
+    .toFile(outputFile);
+
+  return { cols, rows, cell: CELL_SIZE, pad: CELL_PAD, stride: STRIDE };
+}
+
+const originalRaw = rawIcons.filter((icon) => !icon.isOutline);
+const outlineRaw = rawIcons.filter((icon) => icon.isOutline);
+
+const originalSprite = await buildSpriteSheet(
+  originalRaw,
+  path.join(spriteDir, "original.webp"),
+);
+const outlineSprite = await buildSpriteSheet(
+  outlineRaw,
+  path.join(spriteDir, "outline.webp"),
+);
+
+const positionMap = new Map();
+originalRaw.forEach((icon, index) => {
+  positionMap.set(icon.name, {
+    col: index % SPRITE_COLS,
+    row: Math.floor(index / SPRITE_COLS),
+  });
+});
+outlineRaw.forEach((icon, index) => {
+  positionMap.set(icon.name, {
+    col: index % SPRITE_COLS,
+    row: Math.floor(index / SPRITE_COLS),
+  });
+});
+
+const icons = rawIcons.map(({ name, isOutline }) => {
+  const pos = positionMap.get(name);
+  return {
+    name,
+    isOutline,
+    col: pos.col,
+    row: pos.row,
+  };
+});
+
+const spriteMeta = {
+  original: {
+    ...originalSprite,
+    src: `/sprites/original.webp?v=${pkgJson.version}`,
+  },
+  outline: {
+    ...outlineSprite,
+    src: `/sprites/outline.webp?v=${pkgJson.version}`,
+  },
+};
 
 const manifestPath = path.join(rootDir, "src", "app", "icon-manifest.ts");
 const manifestContent = [
@@ -40,11 +138,26 @@ const manifestContent = [
   "export type IconMeta = {",
   "  name: string;",
   "  isOutline: boolean;",
+  "  col: number;",
+  "  row: number;",
   "};",
+  "",
+  "export type SpriteMeta = {",
+  "  cols: number;",
+  "  rows: number;",
+  "  cell: number;",
+  "  pad: number;",
+  "  stride: number;",
+  "  src: string;",
+  "};",
+  "",
+  `export const SPRITE_META: { original: SpriteMeta; outline: SpriteMeta } = ${JSON.stringify(spriteMeta, null, 2)};`,
   "",
   `export const ICON_CATALOG: readonly IconMeta[] = ${JSON.stringify(icons, null, 2)};`,
   "",
 ].join("\n");
 
 writeFileSync(manifestPath, manifestContent, "utf8");
-console.log(`Extracted ${icons.length} icons from crayonic@${pkgJson.version} to public/icons/`);
+console.log(
+  `Extracted ${icons.length} icons (${originalRaw.length} original, ${outlineRaw.length} outline) from crayonic@${pkgJson.version} and built WebP sprites in public/sprites/`,
+);
