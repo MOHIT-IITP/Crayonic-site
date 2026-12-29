@@ -29,6 +29,7 @@ const COLOR_PRESETS: Array<{ label: string; value: string }> = [
 
 const SIZE_STOPS = [16, 24, 32, 48, 64, 72, 84, 96];
 const ROTATE_TICKS = Array.from({ length: 25 }, (_, i) => i);
+const ICONS_PER_BATCH = 28;
 
 function formatIconTitle(name: string): string {
   return name
@@ -151,15 +152,21 @@ export default function IconGallery() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [variant, setVariant] = useState<IconVariant>("original");
+  const [visibleCount, setVisibleCount] = useState(ICONS_PER_BATCH);
   const [outlineColor, setOutlineColor] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const resultButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeCatalog = variant === "outline" ? outlineIcons : originalIcons;
+  const shownCount = Math.min(visibleCount, activeCatalog.length);
+  const visibleIcons = activeCatalog.slice(0, shownCount);
+  const remainingCount = activeCatalog.length - shownCount;
+  const nextBatchCount = Math.min(ICONS_PER_BATCH, remainingCount);
 
   function switchVariant(nextVariant: IconVariant) {
     if (nextVariant === variant) return;
     setVariant(nextVariant);
+    setVisibleCount(ICONS_PER_BATCH);
   }
 
   useEffect(() => {
@@ -262,7 +269,7 @@ export default function IconGallery() {
           </div>
 
           <p className="gallery-range" aria-live="polite">
-            Showing all <strong>{activeCatalog.length}</strong> icons
+            Showing <strong>{shownCount}</strong> of <strong>{activeCatalog.length}</strong> icons
           </p>
         </div>
 
@@ -292,7 +299,7 @@ export default function IconGallery() {
       )}
 
       <div className="icon-row">
-        {activeCatalog.map((entry, index) => {
+        {visibleIcons.map((entry, index) => {
           const { name, isOutline } = entry;
           const tintStyle =
             isOutline && outlineColor
@@ -315,6 +322,22 @@ export default function IconGallery() {
           );
         })}
       </div>
+
+      {remainingCount > 0 && (
+        <div className="load-more-bar">
+          <button
+            className="load-more-button"
+            type="button"
+            onClick={() => setVisibleCount((prev) => prev + ICONS_PER_BATCH)}
+          >
+            <span>Load more</span>
+            <span className="load-more-meta">+{nextBatchCount}</span>
+          </button>
+          <p className="load-more-summary">
+            {remainingCount} more {remainingCount === 1 ? "icon" : "icons"} to explore
+          </p>
+        </div>
+      )}
 
       {paletteOpen && (
         <div className="command-backdrop" onClick={() => setPaletteOpen(false)}>
